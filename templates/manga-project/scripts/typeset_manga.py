@@ -402,7 +402,8 @@ def load_page(spec: dict, root: Path) -> dict:
         if margins:
             page['safe'] = (margins['left'], margins['top'], page['size'][0] - margins['right'], page['size'][1] - margins['bottom'])
         page['stroke'] = layout['page'].get('frameStroke')
-        page['panels'] = [dict(id=p['id'], order=p['order'], polygon=[tuple(v) for v in p['polygon']]) for p in layout['template']['panels']]
+        page['panels'] = [dict(id=p['id'], order=p['order'], polygon=[tuple(v) for v in p['polygon']], frameless=bool(p.get('frameless')))
+                          for p in layout['template']['panels']]
     if spec.get('page', {}).get('size'):
         page['size'] = tuple(int(v) for v in spec['page']['size'])
     if spec.get('page', {}).get('text_safe_area'):
@@ -549,6 +550,38 @@ def review_images(page_png: Path, spec: dict, root: Path, out_dir: Path, stem: s
     return {'display': display, 'check_overlay': check}
 
 
+def frame_runs(polygon, size, tolerance=0.5):
+    """コマ枠として線を引く辺を、つながった折れ線ごとに返す。
+
+    ページの端に重なる辺（断ち切りの辺）には線を引かない。端に重なる辺がなければ、閉じた1本の折れ線を返す。
+    """
+    points = [tuple(v) for v in polygon]
+    count = len(points)
+
+    def on_edge(a, b):
+        return any(abs(a[axis] - limit) <= tolerance and abs(b[axis] - limit) <= tolerance
+                   for axis, limit in ((0, 0), (0, size[0]), (1, 0), (1, size[1])))
+
+    keep = [not on_edge(points[i], points[(i + 1) % count]) for i in range(count)]
+    if all(keep):
+        return [points + [points[0]]]
+    runs = []
+    start = next(i for i in range(count) if not keep[i])
+    current = []
+    for step in range(1, count + 1):
+        i = (start + step) % count
+        if keep[i]:
+            if not current:
+                current = [points[i]]
+            current.append(points[(i + 1) % count])
+        elif current:
+            runs.append(current)
+            current = []
+    if current:
+        runs.append(current)
+    return runs
+
+
 def render(spec: dict, root: Path, out_dir: Path, background: str | None, draw_frames: bool):
     page = load_page(spec, root)
     text_cfg = spec.get('text', {})
@@ -569,8 +602,12 @@ def render(spec: dict, root: Path, out_dir: Path, background: str | None, draw_f
                 gd.polygon(p['polygon'], fill=0)
             frames.paste(Image.new('RGBA', size, 'white'), (0, 0), gutter)
         fd = ImageDraw.Draw(frames)
+        width = max(1, int(round(page['stroke'])))
         for p in page['panels']:
-            fd.line(p['polygon'] + [p['polygon'][0]], fill=INK, width=max(1, int(round(page['stroke']))), joint='curve')
+            if p.get('frameless'):
+                continue
+            for run in frame_runs(p['polygon'], size):
+                fd.line(run, fill=INK, width=width, joint='curve')
     inserts = Image.new('RGBA', size, (0, 0, 0, 0))
     for ins in spec.get('inserts', []):
         draw_insert(inserts, fonts, ins, defaults['size'], problems)

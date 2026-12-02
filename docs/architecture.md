@@ -13,7 +13,9 @@
 | `skills/` | 役割別スキルの原本 | `.agents/skills/` へコピー |
 | `skills/novelai-batch-webui/` | NovelAI一括制作（`.env.novelai` の変数・要求JSON・V5の精密参照の編集、生成・採用・ページのビルド・プレビュー）を人間が画面で操作するローカルWebUI。処理は作品の `novelai_batch.py`・`novelai_api.py` を呼ぶ（NovelAIはLoRAを指定できないため、LoRA適用モードは0.5.7で削除） | `.agents/skills/` へコピー。WebUI自体はPython標準ライブラリのみ |
 | `skills/pixai-batch-webui/` | PixAI一括制作（`.env.pixai` の変数・要求JSONの編集、生成・取得し直し・採用・ページのビルド・プレビュー）を人間が画面で操作するローカルWebUI。処理は作品の `pixai_batch.py`・`pixai_api.py` を呼ぶ。NovelAI用のWebUIとは独立し、互いを参照しない | `.agents/skills/` へコピー |
-| `templates/manga-project/` | 作品設定・記録の雛形、コマ割りテンプレート素材 | 作品ルートへコピー |
+| `skills/manga-enhanced-panel-layout/` | 強化版コマ割り（既定のコマ割り方式）。字コンテから3案を根拠つきで設計し、採用案をページ配置・番号付き参照画像・コマごとの内容の表へ書き出す手順とスクリプト | `.agents/skills/` へコピー。Python 3.10以上。図の描画にPillowを使う |
+| `templates/manga-project/templates/panel-reference/` | 強化版コマ割りの参照データ（1作品の統計と、その統計から作った合成の例）。出典と利用条件は同フォルダの `LICENSE.md` | 雛形から `templates/panel-reference/` へコピー |
+| `templates/manga-project/` | 作品設定・記録の雛形、コマ割りテンプレート素材（旧方式。OPTIONで選んだ場合に使う） | 作品ルートへコピー |
 | `templates/manga-project/docs/knowledge/novelai-composed-production.md` | NovelAIの画風選択・素材生成・組版の運用原本 | 雛形から `docs/knowledge/novelai-composed-production.md` へコピー |
 | `templates/manga-project/docs/knowledge/pixai-composed-production.md` | PixAIのモデル・画風・LoRA・参照画像・素材生成・組版の運用原本 | 雛形から `docs/knowledge/pixai-composed-production.md` へコピー |
 | `docs/knowledge/pixai-api.md` | PixAI APIの仕様（出典・確認日）、キー・要求JSON・送信と記録の方針 | 同じ相対パスへコピー |

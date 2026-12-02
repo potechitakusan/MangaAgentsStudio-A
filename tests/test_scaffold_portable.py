@@ -37,7 +37,7 @@ class PortableScaffoldTests(unittest.TestCase):
         self.assertFalse((project / 'GEMINI.md').exists())
         self.assertFalse((project / 'AGENT-MODE.md').exists())
         self.assertFalse((project / 'agent-modes').exists())
-        self.assertEqual(len(list((project / '.agents/skills').iterdir())), 12)
+        self.assertEqual(len(list((project / '.agents/skills').iterdir())), 13)
         for relative in [Path('novelai-batch-webui') / name for name in ('SKILL.md', 'novelai_webui.py')] + \
                 [Path('pixai-batch-webui') / name for name in ('SKILL.md', 'pixai_webui.py')]:
             self.assertEqual((project / '.agents/skills' / relative).read_bytes(),

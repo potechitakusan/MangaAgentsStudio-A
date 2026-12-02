@@ -213,7 +213,7 @@ NovelAIの生成は結果のばらつきが大きい。人間がページ単位�
 | `output/novelai/candidates/p01-03/r001.png` | 生成候補。実行ごとに番号が増え、上書きしない。隣に実行記録 `.novelai.json` |
 | `input/novelai/adopted.json` | 採用した候補（`adopt` で記録） |
 | `input/typeset/page-01.json` | 組版指定（フキダシ・文字・画中の文字・文字を置かない範囲）。形式は [組版スクリプト](japanese-manga-readability.md#typeset-script) |
-| `input/pages/page-01.json` | ページ構成：`layout.json`、組版指定、コマごとの採用画像（`request` またはファイル直接の `source`）と `focus`・`zoom`・`rotation`、効果音等の `overlays` |
+| `input/pages/page-01.json` | ページ構成：`layout.json`（強化版コマ割りの `export_kit_layout.py`、またはテンプレート方式の `prepare_page_layout.py` の出力）、組版指定、コマごとの採用画像（`request` またはファイル直接の `source`）と `focus`・`zoom`・`rotation`、効果音等の `overlays` |
 | `output/build/page-01/v001/` | 組み直しの結果。版ごとに新しいフォルダ。`page-01.png`、指定時は `page-01.psd`、`build.json`、組版の点検結果 |
 
 ページ構成の例：
