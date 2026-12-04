@@ -1,6 +1,6 @@
 # NovelAI V5のコマ素材生成で観察した知見
 
-要求の書き方・一括生成・照合は [NovelAIでの制作手順](../novelai-composed-production.md)、接続・費用は [NovelAI API](../novelai-api.md) を参照する。
+要求の書き方・１件ずつの生成・照合は [NovelAIでの制作手順](../novelai-composed-production.md)、接続・費用は [NovelAI API](../novelai-api.md) を参照する。
 
 ## V5 Fullの通常t2i（N1〜N5）
 

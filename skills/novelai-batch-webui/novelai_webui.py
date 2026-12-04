@@ -1,4 +1,4 @@
-"""NovelAI一括制作（novelai_batch.py）をブラウザーから操作するローカルWebUI。
+"""NovelAI制作（novelai_batch.py）をブラウザーから操作するローカルWebUI。
 
 作品プロジェクト（project.json と scripts/novelai_batch.py がある作品ルート）で起動する。
 
@@ -11,11 +11,13 @@
   - 要求JSON（input/novelai/requests/）のプロンプト・人物別本文・配置ピン・除外・寸法・seed・V5の精密参照（キャラ・衣装・絵柄等）の編集、
     差し替え案の複製、変数展開後の確認
   - 精密参照の一括設定（変数タブ）：絵柄の全コマの既定（input/novelai/reference-defaults.json）、キャラ・衣装の画像ごとの置換
-  - 生成（送信なし確認／実行）、候補の比較と採用、最新候補の一括採用
+  - 送信なしの確認（ページ・全ページ・範囲・コマ）、１コマずつの生成（１クリックで１件だけ送信）、候補の比較と採用、最新候補の一括採用
   - ページ構成（input/pages/）・組版指定（input/typeset/）のJSON編集、build（PSDは指定時のみ）、ページ送りの確認
   - APIキーの読込確認（key-status）と契約照会（status）
 
 守ること
+  - NovelAIの利用条件（2026-12-04確認）により、生成は１回ごとに人間自身の操作で起動する。画面の生成は１クリックにつき要求１件だけを送り、
+    ページ単位・全ページ・範囲・複数コマの生成は行わない（サーバーも送信前に止める）。AIエージェントはこの画面・APIから生成を実行しない。
   - 生成・採用・組み直し・.env.novelai の書き込みは、作品の scripts/novelai_batch.py・novelai_api.py をそのまま呼ぶ。
     費用確認・実行記録・自動再送しない扱いはスクリプト側のまま。有料生成（--allow-anlas）は、V5の精密参照の追加料金だけを、
     利用者が今回の範囲を許可し、上限Anlasを入力した場合に限って渡す。参照以外の有料機能は出さない。
@@ -58,7 +60,6 @@ REFERENCE_GROUPS = {
     "character": ("character", "character-same-outfit", "character-and-style", "character-and-style-same-outfit"),
     "outfit": ("outfit",),
 }
-MAX_LIMIT = 1000  # generate --max の上限（novelai_batch.py の既定は30件）
 PAGE_FILE = re.compile(r"page-(\d{2,3})\.json")
 
 
@@ -471,23 +472,20 @@ class Project:
                     raise ValueError("対象のコマがありません。")
                 target = ["--ids", ",".join(chosen)]
             args = script + ["generate", *target, "--seed", body["seed"]]
-            limit = int(body.get("max") or 30)
-            if not 1 <= limit <= MAX_LIMIT:
-                raise ValueError(f"上限件数は1～{MAX_LIMIT}で指定してください")
-            if limit != 30:
-                args += ["--max", str(limit)]
             if body.get("execute"):
+                # NovelAIの利用条件：生成は１回ごとに人間自身の操作で起動する。１クリックで送るのは要求１件だけにする。
+                if body.get("all") or pages or len(ids) != 1 or len(chosen) > 1:
+                    raise ValueError("NovelAIの利用条件により、生成は１クリックにつき１コマだけです。"
+                                     "コマを１つ選んで「保存して生成…」から送信してください（ページ・全ページ・複数コマは送信なしの確認だけ）。")
                 note = str(body.get("cost_note", "")).strip()
                 if scope == "reference":
-                    if len(chosen) > limit:
-                        raise ValueError(f"対象が{len(chosen)}件で上限{limit}件を超えます。")
                     args += self.paid_reference_flags(chosen, body, note)
                 else:
                     if not body.get("confirm_zero_anlas") or not note:
                         raise ValueError("実行には「0 Anlasを確認した」と確認内容（cost-note）が必要です。")
                     if scope == "all" and referenced:
-                        raise ValueError("精密参照付きのコマ（" + "、".join(referenced[:5]) + ("ほか" if len(referenced) > 5 else "") +
-                                         "）は追加のAnlasがかかるため、0 Anlasの生成に含められません。対象を分けてください。")
+                        raise ValueError("精密参照付きのコマ（" + referenced[0] + "）は追加のAnlasがかかるため、0 Anlasの生成としては送信できません。"
+                                         "生成画面を開き直し、精密参照の許可と上限Anlasを入力してください。")
                     args += ["--execute", "--confirm-zero-anlas", "--cost-note", note]
                     if body.get("confirm_v5_allowance"):
                         args.append("--confirm-v5-allowance")
@@ -539,7 +537,7 @@ class Project:
 
     def run(self, job: dict, args: list[str]) -> None:
         try:
-            # -u：出力をため込まず１行ずつ受け取り、実行中も進み具合（[3/39] p01-03 等）をログへ出す。
+            # -u：出力をため込まず１行ずつ受け取り、実行中も進み具合（[1/1] p01-03 等）をログへ出す。
             process = subprocess.Popen([sys.executable, "-u", "-X", "utf8", *args], cwd=self.root, stdout=subprocess.PIPE,
                                        stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
             job["process"] = process
@@ -836,11 +834,9 @@ label.chk{display:flex;gap:.4rem;align-items:flex-start;margin:.3rem 0}
 <dialog id="gen">
   <form method="dialog" id="genform">
     <h3 id="gentitle">生成</h3>
-    <p class="muted">送信は作品の novelai_batch.py generate が行います。確認していない項目にチェックを付けないでください。WebUIからの有料生成は、V5の精密参照の追加料金だけです。</p>
+    <p class="muted">送信は作品の novelai_batch.py generate が行います。NovelAIの利用条件により、生成は１回ごとに人間自身の操作で起動します。「生成する」を１回押すと、このコマ１件だけを送信します（AIエージェントに押させない）。確認していない項目にチェックを付けないでください。WebUIからの有料生成は、V5の精密参照の追加料金だけです。</p>
     <p id="genrefs"></p>
-    <div class="row" id="genscope">対象：<select name="scope"><option value="plain">参照なしのコマだけ（0 Anlas）</option><option value="reference">精密参照付きのコマだけ（追加Anlasあり）</option></select></div>
     <div class="row">seed：<select name="seed"><option value="auto">auto（初回は要求のseed、以後は乱数）</option><option value="request">request（要求のseedで固定）</option><option value="random">random</option></select></div>
-    <div class="row">１回の上限件数（--max）：<input type="number" name="max" min="1" max="1000" value="30" style="width:7em"><span class="muted">既定30件。全ページなど30件を超える対象はここを増やす。送信間隔（既定3秒）と失敗時に止まる扱いは同じ</span></div>
     <label class="chk" id="genzero"><input type="checkbox" name="confirm_zero_anlas">今回の全設定（モデル・寸法・steps・枚数・追加機能）が0 Anlasであることを確認した（--confirm-zero-anlas）</label>
     <label class="chk"><input type="checkbox" name="confirm_v5_allowance">V5の利用上限の残量が足りることを確認した（V5のとき必要。--confirm-v5-allowance）</label>
     <label class="chk"><input type="checkbox" name="accept_warnings">送信なし確認の警告を確認し、残す理由を記録した（--accept-warnings）</label>
@@ -851,7 +847,7 @@ label.chk{display:flex;gap:.4rem;align-items:flex-start;margin:.3rem 0}
       <p class="muted">見込みが上限を超えると送信しません。上限は今回の生成だけのもので、前回までの消費や作り直しの合計は数えません。生成本体の料金は別で、参照付きの生成にOpusの無料条件が適用されるかは未確認です。まず１コマで、NovelAIの画面のAnlas残高を前後で比べてください。記憶した許可も、対象や枚数が変わったら確かめ直してください。</p>
     </div>
     <div>確認した方法・日時（--cost-note）<textarea name="cost_note" rows="2"></textarea></div>
-    <p class="muted">チェックと上限件数は、このURL（トークン）で開いている間は記憶します（Anlasの許可と上限Anlasは「精密参照の入力内容を記憶」をONにした場合だけ）。サーバーを起動し直して新しいURLで開くと消えます。</p>
+    <p class="muted">チェックは、このURL（トークン）で開いている間は記憶します（Anlasの許可と上限Anlasは「精密参照の入力内容を記憶」をONにした場合だけ）。サーバーを起動し直して新しいURLで開くと消えます。</p>
     <div class="row"><button value="cancel">やめる</button><button value="dry">送信なしで確認</button><button value="exec" class="primary">生成する</button></div>
   </form>
 </dialog>
@@ -891,15 +887,17 @@ function rangeControl() { const nums = pageNumbers(); if (!nums.length) return n
   const pick = () => { const x = +a.value, y = +b.value; store('rangeFrom', a.value); store('rangeTo', b.value); const lo = Math.min(x, y), hi = Math.max(x, y);
     const pages = nums.filter(n => n >= lo && n <= hi); if (!pages.length) { alert('範囲に要求のあるページがありません。'); return null; } return {pages, label: `${lo}～${hi}ページ（${S.requests.filter(r => pages.includes(r.page)).length}件）`}; };
   return h('div', {class: 'row range'}, a, '～', b, 'ページ',
-    h('button', {onclick: () => { const r = pick(); if (r) generateDialog({pages: r.pages}, r.label); }}, '範囲を生成…')); }
+    h('button', {onclick: () => { const r = pick(); if (r) dryRun({pages: r.pages}); }}, '範囲を送信なしで確認')); }
 function zoom(path) { const d = $('#zoom'); $('img', d).src = '/file?path=' + encodeURIComponent(path) + '&token=' + TOKEN + '&t=' + Date.now(); d.showModal(); d.onclick = () => d.close(); }
+// 複数コマが対象の操作は、送信なしの確認（送るプロンプトの表示）だけ。生成は各コマの「保存して生成…」から１件ずつ送る。
+function dryRun(target) { run('generate', {...target, seed: 'auto'}); }
 async function run(action, body = {}) {
   try { const j = await api('/api/run', {action, ...body}); showJob(j); poll(); } catch (e) { alert(e.message); } }
 function showJob(j) { lastJob = j; const step = j ? [...j.log.matchAll(/\[(\d+)\/(\d+)\] (\S+)/g)].pop() : null;
   $('#jobbar').textContent = j ? `${j.action}：${{running: '実行中…', done: '完了', failed: '失敗'}[j.state]}` + (step ? ` ${step[1]}/${step[2]}件目 ${step[3]}` : '') + '（クリックでログ）' : '';
   $('#jobbar').className = j && j.state === 'failed' ? 'err' : j && j.state === 'done' ? 'ok' : 'muted'; if (tab === 'log') render(); }
 async function poll() { const j = await api('/api/job'); showJob(j); if (j && j.state === 'running') setTimeout(poll, 1200); else { await refresh(); if (j && j.state === 'failed' && tab !== 'log') { if (confirm('失敗しました。ログを開きますか？')) { tab = 'log'; tabs(); render(); } } } }
-// 生成画面のチェックと上限件数は、起動ごとのトークン単位で記憶する（新しいURLで開くと古いトークンの記憶は消す）。
+// 生成画面のチェックは、起動ごとのトークン単位で記憶する（新しいURLで開くと古いトークンの記憶は消す）。
 // 精密参照の許可と上限Anlasは、「精密参照の入力内容を記憶」をONにした場合だけ同じトークン単位で記憶する。
 const CHECKS = ['confirm_zero_anlas', 'confirm_v5_allowance', 'accept_warnings'], GEN_KEY = 'genOptions:' + TOKEN, REF_KEY = 'genReference:' + TOKEN;
 try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i);
@@ -911,21 +909,22 @@ function referenceTotals(target) {
   return {plain: list.length - paid.length, paid: paid.length, images, anlas: images * S.reference.anlas}; }
 function generateDialog(target, label) {
   const d = $('#gen'), f = n => $('#genform').elements.namedItem(n); $('#gentitle').textContent = '生成：' + label;
-  const T = referenceTotals(target), scope = () => !T.paid ? 'all' : !T.plain ? 'reference' : f('scope').value;
-  const sync = () => { const paid = scope() === 'reference'; $('#genscope').hidden = !(T.paid && T.plain); $('#genzero').hidden = paid; $('#genpaid').hidden = !paid; };
-  $('#genrefs').textContent = T.paid ? `参照なし ${T.plain}件／精密参照付き ${T.paid}件（参照画像 のべ${T.images}枚・追加 ${T.anlas} Anlasの見込み）` + (S.reference.paid ? '' : '。画面からの参照付き生成には、作品の scripts/ が配布版0.5.7以降である必要があります') : '';
-  $('#genrefs').className = T.paid ? 'lint' : 'muted'; f('scope').value = 'plain'; f('scope').onchange = sync;
+  // 対象は１コマだけ（target.ids に１件）。参照付きのコマなら、許可と上限の欄へ切り替える。
+  const T = referenceTotals(target), scope = () => T.paid ? 'reference' : 'all';
+  const sync = () => { const paid = scope() === 'reference'; $('#genzero').hidden = paid; $('#genpaid').hidden = !paid; };
+  $('#genrefs').textContent = T.paid ? `精密参照付き（参照画像 ${T.images}枚・追加 ${T.anlas} Anlasの見込み）` + (S.reference.paid ? '' : '。画面からの参照付き生成には、作品の scripts/ が配布版0.5.7以降である必要があります') : '';
+  $('#genrefs').className = T.paid ? 'lint' : 'muted';
   let kept = {}; try { kept = JSON.parse(store(REF_KEY) || '{}'); } catch (e) {} const keep = kept.remember === true;
   f('remember_reference').checked = keep; f('allow_reference_anlas').checked = keep && kept.allow === true;
   f('anlas_limit').value = keep && kept.limit ? kept.limit : ''; f('anlas_limit').placeholder = T.paid ? '見込み ' + T.anlas : ''; sync();
   let saved = {}; try { saved = JSON.parse(store(GEN_KEY) || '{}'); } catch (e) {}
-  f('cost_note').value = store('costNote') || ''; CHECKS.forEach(n => f(n).checked = !!saved[n]); f('max').value = saved.max || 30;
+  f('cost_note').value = store('costNote') || ''; CHECKS.forEach(n => f(n).checked = !!saved[n]);
   d.returnValue = ''; d.showModal();
   d.onclose = () => { const v = d.returnValue; if (v !== 'dry' && v !== 'exec') return;
-    const options = {max: +f('max').value || 30}; CHECKS.forEach(n => options[n] = f(n).checked); store(GEN_KEY, JSON.stringify(options));
+    const options = {}; CHECKS.forEach(n => options[n] = f(n).checked); store(GEN_KEY, JSON.stringify(options));
     if (scope() === 'reference') { if (f('remember_reference').checked) store(REF_KEY, JSON.stringify({remember: true, allow: f('allow_reference_anlas').checked, limit: f('anlas_limit').value}));
       else forget(REF_KEY); }
-    const body = {...target, seed: f('seed').value, max: options.max};
+    const body = {...target, seed: f('seed').value};
     if (v === 'exec') { Object.assign(body, options, {execute: true, scope: scope(), cost_note: f('cost_note').value}); store('costNote', f('cost_note').value);
       if (body.scope === 'reference') { body.confirm_zero_anlas = false; body.allow_reference_anlas = f('allow_reference_anlas').checked; body.anlas_limit = Math.trunc(+f('anlas_limit').value) || 0; } }
     run('generate', body); }; }
@@ -933,11 +932,11 @@ function generateDialog(target, label) {
 // ---------------------------------------------------------------- コマ
 function sidePanels() {
   const side = $('#side'); side.replaceChildren(h('div', {class: 'row'}, h('span', {class: 'muted'}, '要求（input/novelai/requests）'),
-    h('button', {onclick: () => generateDialog({all: true}, '全ページ（' + S.requests.filter(r => r.page !== null).length + '件。上限件数を確認）')}, '全ページを生成…'), h('button', {onclick: () => confirm('全ページの各コマで、最新（最大番号）の候補を採用しますか？（候補のないコマがあると何も変更せずに止まります）') && run('adopt-latest', {all: true})}, '全ページで最新を採用')), rangeControl());
+    h('button', {onclick: () => dryRun({all: true})}, '全ページを送信なしで確認'), h('button', {onclick: () => confirm('全ページの各コマで、最新（最大番号）の候補を採用しますか？（候補のないコマがあると何も変更せずに止まります）') && run('adopt-latest', {all: true})}, '全ページで最新を採用')), rangeControl());
   const groups = {}; for (const r of S.requests) (groups[r.page ?? 'その他'] ||= []).push(r);
   for (const [g, list] of Object.entries(groups)) {
     side.append(h('div', {class: 'row'}, h('b', {}, g === 'その他' ? 'その他（人物試作など）' : g + 'ページ'),
-      g !== 'その他' ? h('button', {onclick: () => generateDialog({pages: [+g]}, g + 'ページ全体')}, '生成') : null,
+      g !== 'その他' ? h('button', {onclick: () => dryRun({pages: [+g]})}, '送信なしで確認') : null,
       g !== 'その他' ? h('button', {onclick: () => confirm(g + 'ページの各コマで最新の候補を採用しますか？') && run('adopt-latest', {pages: [+g]})}, '最新を採用') : null));
     for (const r of list) side.append(h('div', {class: 'item' + (sel.panel === r.id ? ' on' : ''), onclick: () => { sel.panel = r.id; render(); }},
       r.adopted ? img(r.adopted) : h('img', {alt: ''}), h('div', {}, h('div', {}, r.id), h('div', {class: 'muted'}, `候補${r.candidates.length}` + (r.references ? `・参照${r.references}` : '') + `・${r.adopted ? '採用済み' : '未採用'}`))));
@@ -1024,7 +1023,7 @@ async function viewPage() { const v = $('#view'); if (!sel.page) { v.replaceChil
     h('div', {class: 'card'}, h('h3', {}, sel.page + 'ページ ' + (L ? '（最新 ' + L.version + '）' : '（未ビルド）')),
       h('div', {class: 'row'}, h('button', {class: 'primary', onclick: () => save('png')}, '保存してPNGをビルド'),
         h('button', {onclick: () => confirm('PSDを作りますか？（同じ版のPNGも作られます。PNG確認後・依頼がある場合）') && save('psd')}, '保存してPSDをビルド'),
-        h('button', {onclick: () => generateDialog({pages: [sel.page]}, sel.page + 'ページ全体')}, 'このページを生成…'),
+        h('button', {onclick: () => dryRun({pages: [sel.page]})}, 'このページを送信なしで確認'),
         h('button', {onclick: () => confirm('各コマの最新候補を採用しますか？') && run('adopt-latest', {pages: [sel.page]})}, '最新を採用')),
       L ? h('div', {class: 'muted'}, `組版の点検：エラー${L.summary?.error ?? '?'}・警告${L.summary?.warning ?? '?'}` + (L.notes && Object.keys(L.notes).length ? '／配置の注記：' + JSON.stringify(L.notes) : '')) : null,
       L ? h('div', {class: 'row'}, L.display ? img(L.display, {class: 'pageimg', onclick: () => zoom(L.png)}) : null, L.check ? img(L.check, {class: 'pageimg', style: 'max-width:45%', onclick: () => zoom(L.check)}) : null) : null),
@@ -1046,7 +1045,7 @@ function viewVars() { $('#side').replaceChildren(h('p', {class: 'muted'}, '.env.
     const used = S.requests.filter(r => r.vars.includes(x.name)).map(r => r.id);
     return h('div', {class: 'card'}, h('h3', {}, x.name + '（' + x.source + '）'), t, h('div', {class: 'muted'}, '使う要求：' + (used.join(', ') || 'なし')),
       h('div', {class: 'row'}, h('button', {class: 'primary', onclick: () => run('env-set', {name: x.name, value: t.value.replace(/\s*\n\s*/g, ' ')})}, '保存（env-set）'),
-        used.length ? h('button', {onclick: () => generateDialog({ids: used}, x.name + ' を使う' + used.length + 'コマ')}, 'この変数を使うコマを生成…') : null,
+        used.length ? h('button', {onclick: () => dryRun({ids: used})}, 'この変数を使うコマを送信なしで確認') : null,
         h('button', {onclick: () => run('templatize', {name: x.name, dry_run: true})}, '置き換え箇所を確認'),
         h('button', {onclick: () => confirm('要求JSON内の同じ文を ${' + x.name + '} に置き換えますか？') && run('templatize', {name: x.name})}, '要求へ取り込む（templatize）'))); });
   const name = h('input', {placeholder: 'NOVELAI_CHAR_NAME', style: 'width:22em'}), val = h('textarea', {rows: 2});

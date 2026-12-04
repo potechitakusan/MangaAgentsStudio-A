@@ -91,7 +91,7 @@ Check ((Test-Path -LiteralPath (Join-Path $projectRoot 'PRINT-OPTION.md')) -and
 Check ((Test-Path -LiteralPath (Join-Path $projectRoot 'scripts\typeset_manga.py') -PathType Leaf) -and
        (Get-Content -LiteralPath (Join-Path $projectRoot 'docs\reviews\NAME-REVIEW.md') -Raw -Encoding UTF8).Contains('## 作画後の照合表')) '組版スクリプトと、組版前に記入する作画後の照合表が配布される'
 Check ((Test-Path -LiteralPath (Join-Path $projectRoot 'scripts\novelai_batch.py') -PathType Leaf) -and
-       (Test-Path -LiteralPath (Join-Path $projectRoot 'docs\production\NOVELAI-BATCH.md') -PathType Leaf)) 'NovelAIの一括生成・採用・組み直しの処理と記録の雛形が配布される'
+       (Test-Path -LiteralPath (Join-Path $projectRoot 'docs\production\NOVELAI-BATCH.md') -PathType Leaf)) 'NovelAIの生成・採用・組み直しの処理と記録の雛形が配布される'
 $pageConfig = Get-Content -LiteralPath (Join-Path $projectRoot 'config\page-layout.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 Check ($pageConfig.schemaVersion -eq 2 -and $null -eq $pageConfig.generationCanvas -and
        $null -eq $pageConfig.canvas -and $null -eq $pageConfig.exportCanvas -and

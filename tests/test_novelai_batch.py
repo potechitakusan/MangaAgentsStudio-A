@@ -1,4 +1,4 @@
-"""NovelAIの一括生成・採用・組み直しを外部通信なしで検証する。"""
+"""NovelAIの１件ずつの生成・採用・組み直しを外部通信なしで検証する。"""
 
 from argparse import Namespace
 from contextlib import redirect_stdout
@@ -49,7 +49,7 @@ class BatchTests(unittest.TestCase):
         (self.root / nb.REQUESTS_DIR / f"{rid}.json").write_text(json.dumps(data), encoding="utf-8")
 
     def gen_args(self, **extra):
-        base = dict(page=None, ids=None, all=False, seed="auto", interval=0, max=30, execute=False, accept_warnings=False,
+        base = dict(page=None, ids=None, all=False, seed="auto", execute=False, accept_warnings=False,
                     confirm_zero_anlas=False, allow_anlas=False, confirm_v5_allowance=False, cost_note=None)
         base.update(extra)
         return Namespace(**base)
@@ -207,10 +207,13 @@ class BatchTests(unittest.TestCase):
         with redirect_stdout(out), patch.object(api, "load_key") as key, patch.object(api, "api_request") as network:
             nb.generate(self.root, self.gen_args(page=[1]))
             with self.assertRaises(nb.BatchError):
-                nb.generate(self.root, self.gen_args(page=[1], execute=True))
+                nb.generate(self.root, self.gen_args(ids=["p01-01"], execute=True))
         key.assert_not_called()
         network.assert_not_called()
         self.assertIn("seed 7", out.getvalue())
+        # 送信なしの確認は、送るプロンプトと、人間が１件ずつ実行するコマンドを表示する
+        self.assertIn("  本文: rooftop, ", out.getvalue())
+        self.assertIn("generate --ids p01-01 --execute", out.getvalue())
         self.assertNotIn(KEY, out.getvalue())
 
     def test_seed_changes_after_first_candidate(self):
@@ -252,15 +255,33 @@ class BatchTests(unittest.TestCase):
         with self.assertRaises(nb.BatchError):
             nb.candidate_ids(self.root, None, ["../x"], False)
 
-    def test_generate_stops_at_first_failure(self):
+    def test_execute_sends_one_request_only_and_never_retries(self):
         calls = []
 
         def fake(root, req, payload, output, args):
             calls.append(output)
             raise api.ClientError("送信失敗")
+        cost = dict(execute=True, confirm_zero_anlas=True, cost_note="確認")
         with redirect_stdout(StringIO()), patch.object(api, "execute_generation", side_effect=fake):
+            # NovelAIの利用条件：生成は１回ごとに人間の操作で起動する。複数件の送信は１件も送らずに止める
+            for target in (dict(page=[1]), dict(all=True), dict(ids=["p01-01", "p01-02"])):
+                with self.subTest(target=target), self.assertRaises(nb.BatchError):
+                    nb.generate(self.root, self.gen_args(**target, **cost))
+            # 対象が１件だけになる --page・--all と、--ids との併用も送信しない
+            self.assertEqual(nb.select_ids(self.root, [2], None, False), ["p02-01"])
+            for target in (dict(page=[2]), dict(page=[2], ids=["p02-01"]), dict(all=True, ids=["p02-01"])):
+                with self.subTest(target=target), self.assertRaises(nb.BatchError):
+                    nb.generate(self.root, self.gen_args(**target, **cost))
+            for extra in list((self.root / nb.REQUESTS_DIR).glob("p*.json")):
+                if extra.stem != "p02-01":
+                    extra.unlink()
+            self.assertEqual(nb.select_ids(self.root, None, None, True), ["p02-01"])
             with self.assertRaises(nb.BatchError):
-                nb.generate(self.root, self.gen_args(page=[1], execute=True, confirm_zero_anlas=True, cost_note="確認"))
+                nb.generate(self.root, self.gen_args(all=True, **cost))
+            self.assertEqual(calls, [])
+            self.save("p01-01", request())
+            with self.assertRaises(nb.BatchError):
+                nb.generate(self.root, self.gen_args(ids=["p01-01"], **cost))
         self.assertEqual(len(calls), 1)
 
     def test_prompt_lint(self):

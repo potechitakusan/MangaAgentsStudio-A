@@ -99,6 +99,8 @@
 | [Turbo作者モデルカード](https://huggingface.co/larryvrh/MiniMax-H3-Turbo-Lora) | 2026-09-12 |
 | [公式画像APIスキーマ](https://image.novelai.net/docs/doc.json) | 2026-09-12 |
 | [NovelAI公式画像API](https://image.novelai.net/docs/index.html) | 2026-09-12 |
+| [NovelAI公式画像APIスキーマ（生成は人間の個別の操作で起動するという利用条件の記載。閲覧用の入口は上の行の `index.html` で、本文はこのスキーマ）](https://image.novelai.net/docs/doc.json) | 2026-12-04 |
+| [PixAI公式ブログ・Muse×PixAI APIの使い方（AIエージェントによる一括生成の案内と本キットの紹介）](https://blog.pixai.art/ja/muse-pixai-api-guide-ja/) | 2026-12-04 |
 | [AGENTS.md公式文書](https://learn.chatgpt.com/docs/agent-configuration/agents-md) | 2026-09-12 |
 | [OpenAI公式Skills文書](https://learn.chatgpt.com/docs/build-skills) | 2026-09-12 |
 | [ChatGPTデスクトップアプリ](https://learn.chatgpt.com/docs/app) | 2026-09-13 |

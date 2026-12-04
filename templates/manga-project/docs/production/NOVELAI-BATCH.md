@@ -1,6 +1,6 @@
-# NovelAI一括生成の記録
+# NovelAI生成の記録
 
-NovelAIを使う作品で、人間がページ単位・全ページの生成をやり直し、採用画像を選び、同じ配置でPNG・PSDを組み直すための記録。手順は [NovelAIでの制作手順](../knowledge/novelai-composed-production.md#batch)。コマンドは作品ルートで実行する。
+NovelAIを使う作品で、人間がコマごとの生成をやり直し、採用画像を選び、同じ配置でPNG・PSDを組み直すための記録。生成の送信（`--execute`・WebUIの「生成する」）は人間が１件ずつ行い、AIエージェントは実行しない（[理由](../knowledge/novelai-api.md#human-action)）。手順は [NovelAIでの制作手順](../knowledge/novelai-composed-production.md#batch)。コマンドは作品ルートで実行する。
 
 ## 生成条件
 
@@ -22,11 +22,11 @@ NovelAIを使う作品で、人間がページ単位・全ページの生成を�
 
 ## ページごとのコマンド
 
-| ページ | 要求（`input/novelai/requests/`） | 生成（送信なしの確認は `--execute` 以降を外す） | 組み直し |
+| ページ | 要求（`input/novelai/requests/`） | 送信なしの確認／人間が１件ずつ実行する生成 | 組み直し |
 | --- | --- | --- | --- |
-| 1 |  | `python -X utf8 scripts/novelai_batch.py generate --page 1 --execute --accept-warnings --confirm-zero-anlas --cost-note '…'` | `python -X utf8 scripts/novelai_batch.py build --page 1` |
+| 1 |  | 確認：`python -X utf8 scripts/novelai_batch.py generate --page 1`<br>生成（要求IDを変えて１件ずつ）：`python -X utf8 scripts/novelai_batch.py generate --ids p01-01 --execute --accept-warnings --confirm-zero-anlas --confirm-v5-allowance --cost-note '…'`（V5以外は `--confirm-v5-allowance` を外す） | `python -X utf8 scripts/novelai_batch.py build --page 1` |
 
-全ページ：`python -X utf8 scripts/novelai_batch.py generate --all --execute --accept-warnings …`、`python -X utf8 scripts/novelai_batch.py build --all`（PSDも作るときは `--write-psd`）。
+全ページ：送信なしの確認は `python -X utf8 scripts/novelai_batch.py generate --all`（生成の送信は `--ids` に要求IDを１件だけ指定する。`--page`・`--all` では送信しない）、組み直しは `python -X utf8 scripts/novelai_batch.py build --all`（PSDも作るときは `--write-psd`）。
 
 候補の確認と採用：`python -X utf8 scripts/novelai_batch.py list --page 1` → 候補の画像を見比べる → `python -X utf8 scripts/novelai_batch.py adopt p01-02 --candidate 3`。
 

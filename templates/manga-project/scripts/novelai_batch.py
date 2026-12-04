@@ -1,4 +1,4 @@
-"""NovelAIのコマ別要求JSONを一括で試し、人が候補を選び、同じ配置でページPNG・PSDを組み直す。
+"""NovelAIのコマ別要求JSONを人が１件ずつ生成し、候補を選び、同じ配置でページPNG・PSDを組み直す。
 
 人が繰り返し実行して採用画像を選べるように、要求・候補・採用・ページ構成をすべてファイルに残す。
 
@@ -7,13 +7,15 @@
   env-set   プロンプト変数を .env.novelai へ書き込む（他の設定値は変えない）
   env-migrate 以前の版で .env 等に置いた変数・補助設定を .env.novelai へ移す
   templatize 要求JSON内の変数値と同じ文を ${変数名} に置き換える
-  generate  ページ単位・全ページ・指定IDの要求を１枚ずつ順に生成する（既定は送信しない確認）
+  generate  送信なしの確認（ページ単位・全ページ・指定ID。送るプロンプトを表示）と、要求１件だけの生成
   adopt     候補から採用画像を選ぶ
   adopt-latest 対象の各フォルダの最大番号のPNGをまとめて採用する（通信なし）
   move-unknown 画像のない実行記録（結果不明）を確認後に failed/ へ移す（削除しない。通信なし）
   build     採用画像・コマ内の配置・組版指定からページPNG（指定時はPSD）を作り直す
 
 生成は novelai_api.py と同じ検証・費用確認・実行記録を使い、失敗時は止まって自動再送しない。
+NovelAIの利用条件（2026-12-04確認）により、生成の送信（--execute）は１回の実行につき要求１件だけで、
+人間が自分でコマンドを実行する。AIエージェント・ループ・バッチ・定期実行から --execute を呼ばない。
 APIキーの値は表示・保存しない。
 """
 from __future__ import annotations
@@ -28,7 +30,6 @@ from pathlib import Path
 import re
 import secrets
 import sys
-import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import novelai_api as api  # noqa: E402
@@ -524,10 +525,42 @@ def templatize(root: Path, name: str, dry_run: bool) -> dict[str, int]:
 
 # ---------------------------------------------------------------- 生成・採用
 
+HUMAN_ACTION_RULE = ("NovelAIの利用条件により、生成は１回ごとに人間自身の操作で起動します。"
+                     "１回の実行で送信できるのは要求１件だけで、AIエージェント・ループ・バッチ・定期実行からは送信しません。")
+
+
+def prompt_lines(request: dict) -> list[str]:
+    """送信なしの確認で表示する、変数展開後のプロンプト（本文・人物別・除外）。"""
+    params = request.get("parameters") or {}
+    caption = (params.get("v4_prompt") or {}).get("caption") or {}
+    lines = [f"  本文: {request.get('input') or ''}"]
+    base = caption.get("base_caption")
+    if isinstance(base, str) and base and base != request.get("input"):
+        lines.append(f"  場面共通（base_caption）: {base}")
+    for index, item in enumerate(caption.get("char_captions") or [], 1):
+        if not isinstance(item, dict):
+            continue
+        centers = item.get("centers") or []
+        pin = ""
+        if centers and isinstance(centers[0], dict):
+            pin = f"（x {centers[0].get('x')}・y {centers[0].get('y')}）"
+        lines.append(f"  人物{index}{pin}: {item.get('char_caption', '')}")
+    negative = params.get("negative_prompt")
+    if isinstance(negative, str) and negative:
+        lines.append(f"  除外: {negative}")
+    negative_caption = (params.get("v4_negative_prompt") or {}).get("caption") or {}
+    for index, item in enumerate(negative_caption.get("char_captions") or [], 1):
+        if isinstance(item, dict) and item.get("char_caption"):
+            lines.append(f"  人物{index}の除外: {item['char_caption']}")
+    return lines
+
+
 def generate(root: Path, args) -> None:
     ids = select_ids(root, args.page, args.ids, args.all)
-    if len(ids) > args.max:
-        raise BatchError(f"対象が{len(ids)}件で上限{args.max}件を超えます。ページを分けるか --max を指定してください。")
+    # 送信は --ids に１件だけ指定した場合に限る。--page・--all は、対象がたまたま１件でも送信しない（指定の形で判定する）。
+    if args.execute and (args.page or args.all or len(ids) != 1):
+        raise BatchError(f"対象が{len(ids)}件、または --page・--all の指定です。{HUMAN_ACTION_RULE}"
+                         " --ids に要求IDを１件だけ指定して、１件ずつ実行してください（送信なしの確認は --page・--all・複数件でも表示できます）。")
     variables = read_variables(root)
     plan = []
     warned = []
@@ -552,6 +585,9 @@ def generate(root: Path, args) -> None:
         reference_note = f" / 精密参照の追加分 {surcharge} Anlas" if surcharge else ""
         print(f"{request_id}: {params['width']}×{params['height']}px / {params['steps']} steps / seed {params['seed']}"
               f"{reference_note} / 変数 {','.join(sorted(used)) or 'なし'} → {output}")
+        if not args.execute:
+            for line in prompt_lines(request):
+                print(line)
         for note in notes:
             print(f"  [警告] {note}")
         if notes:
@@ -574,22 +610,21 @@ def generate(root: Path, args) -> None:
         print(f"プロンプトの警告：{len(set(warned))}件。直すか、残す理由を docs/production/NOVELAI-BATCH.md に書いてから"
               " --accept-warnings を付けて送信する。書き方は docs/knowledge/novelai-composed-production.md の要求プロンプトの組み立て。")
     if not args.execute:
-        print(f"送信なし（{len(plan)}件）。実行には --execute と費用確認の指定が必要です。")
+        print(f"送信なし（{len(plan)}件）。{HUMAN_ACTION_RULE}")
+        print("生成するときは、人間が自分で次のコマンドを１件ずつ実行します（費用確認の指定を足す。WebUIなら各コマの「保存して生成…」）。")
+        for request_id, _, _, _ in plan:
+            print(f"  python -X utf8 scripts/novelai_batch.py generate --ids {request_id} --execute")
         return
     if warned and not args.accept_warnings:
         raise BatchError("プロンプトの警告が残っているため送信しません（" + ", ".join(sorted(set(warned))) + "）。")
-    done = []
-    for index, (request_id, request, payload, output) in enumerate(plan):
-        if index:
-            time.sleep(args.interval)
-        print(f"[{index + 1}/{len(plan)}] {request_id}")
-        try:
-            api.execute_generation(root, request, payload, output, args)
-        except api.ClientError as error:
-            raise BatchError(f"{request_id} で停止しました（成功{len(done)}件）。残りは送信していません。自動再送はしません。\n{error}") from None
-        done.append(output)
-    print(f"完了：{len(done)}件。候補を見比べ、採用する番号を adopt で記録してください。")
-    print("例: python -X utf8 scripts/novelai_batch.py adopt " + plan[0][0] + " --candidate " + Path(plan[0][3]).stem[1:])
+    request_id, request, payload, output = plan[0]
+    print(f"[1/1] {request_id}")
+    try:
+        api.execute_generation(root, request, payload, output, args)
+    except api.ClientError as error:
+        raise BatchError(f"{request_id} で停止しました。自動再送はしません。\n{error}") from None
+    print("完了：1件。候補を見比べ、採用する番号を adopt で記録してください。")
+    print("例: python -X utf8 scripts/novelai_batch.py adopt " + request_id + " --candidate " + Path(output).stem[1:])
 
 
 def adopt(root: Path, request_id: str, number: int | None, file: str | None) -> Path:
@@ -798,15 +833,15 @@ def main(argv=None) -> int:
     templ = commands.add_parser("templatize", help="要求JSON内の変数値を ${変数名} に置き換える")
     templ.add_argument("name")
     templ.add_argument("--dry-run", action="store_true")
-    gen = commands.add_parser("generate", help="要求を１枚ずつ順に生成（既定は送信しない確認）")
-    gen.add_argument("--page", type=int, action="append", help="ページ番号。複数指定可")
-    gen.add_argument("--ids", type=lambda s: [v for v in s.split(",") if v], help="要求IDをカンマ区切りで指定")
-    gen.add_argument("--all", action="store_true", help="全ページの要求（p01-… の形式）")
+    gen = commands.add_parser("generate", help="送信なしの確認（プロンプトを表示）。--execute は要求１件だけを送信")
+    gen.add_argument("--page", type=int, action="append", help="ページ番号。複数指定可（送信なしの確認だけ）")
+    gen.add_argument("--ids", type=lambda s: [v for v in s.split(",") if v],
+                     help="要求IDをカンマ区切りで指定（--execute では１件だけ）")
+    gen.add_argument("--all", action="store_true", help="全ページの要求（p01-… の形式。送信なしの確認だけ）")
     gen.add_argument("--seed", choices=("auto", "request", "random"), default="auto",
                      help="auto：初回は要求のseed、２回目以降は乱数（既定）")
-    gen.add_argument("--interval", type=float, default=3.0, help="送信間隔（秒）")
-    gen.add_argument("--max", type=int, default=30, help="１回の実行で送る上限件数")
-    gen.add_argument("--execute", action="store_true", help="人が依頼した生成を送信する")
+    gen.add_argument("--execute", action="store_true",
+                     help="人間が自分で実行して、要求１件の生成を送信する（AIエージェント・ループ・バッチからは呼ばない）")
     gen.add_argument("--accept-warnings", action="store_true", help="プロンプトの警告を確認し、残す理由を記録済み")
     costs = gen.add_mutually_exclusive_group()
     costs.add_argument("--confirm-zero-anlas", action="store_true")

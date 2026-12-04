@@ -110,7 +110,8 @@ class WebUITests(unittest.TestCase):
         self.assertNotIn('--allow-anlas', args)
         for action, data in [('shell', {}), ('env-set', {'name': 'NOVELAI_API_KEY', 'value': 'test'}),
                              ('generate', {'ids': ['../bad'], 'seed': 'auto'}),
-                             ('generate', {'ids': ['p01-01'], 'seed': 'auto', 'max': 1001})]:
+                             *(('generate', {**target, 'seed': 'auto', 'execute': True, 'confirm_zero_anlas': True, 'cost_note': 'テスト用の確認'})
+                               for target in ({'pages': [1]}, {'all': True}, {'ids': ['p01-01', 'p01-02']}))]:
             with self.subTest(action=action, data=data), self.assertRaises(ValueError):
                 self.project.command(action, data)
 
@@ -220,7 +221,9 @@ class WebUITests(unittest.TestCase):
         zero = {'seed': 'auto', 'execute': True, 'confirm_zero_anlas': True, 'confirm_v5_allowance': True, 'cost_note': '確認'}
         with self.assertRaises(ValueError):
             self.project.command('generate', {**zero, 'ids': ['p01-01']})
-        args = self.project.command('generate', {**zero, 'pages': [1], 'scope': 'plain'})
+        with self.assertRaises(ValueError):  # 生成は１クリックにつき１コマだけ
+            self.project.command('generate', {**zero, 'pages': [1], 'scope': 'plain'})
+        args = self.project.command('generate', {**zero, 'ids': ['p01-04']})
         self.assertEqual(args[args.index('--ids') + 1], 'p01-04')
         paid = {'seed': 'auto', 'execute': True, 'scope': 'reference', 'allow_reference_anlas': True, 'confirm_v5_allowance': True, 'cost_note': '許可'}
         with self.assertRaises(ValueError):  # p01-03 は既定の絵柄と合わせて2枚（10 Anlas）
@@ -279,25 +282,29 @@ class WebUITests(unittest.TestCase):
         self.project.save_request('p01-02', self.reference_request())
         self.project.save_request('p02-01', self.reference_request([self.MIO]))
         zero = {'seed': 'auto', 'execute': True, 'confirm_zero_anlas': True, 'confirm_v5_allowance': True, 'cost_note': '確認'}
-        # 0 Anlasの生成には参照付きのコマを混ぜない。参照なしだけに絞れば送れる
+        # 生成は１クリックにつき１コマだけ。ページ・全ページ・複数コマは、絞り込んでも送信しない
+        for target in ({'pages': [1]}, {'pages': [1], 'scope': 'plain'}, {'all': True}, {'ids': ['p01-02', 'p02-01']}):
+            with self.subTest(target=target), self.assertRaises(ValueError):
+                self.project.command('generate', {**zero, **target})
+        # 参照付きのコマは0 Anlasの生成として送らない。参照なしのコマは送れる
         with self.assertRaises(ValueError):
-            self.project.command('generate', {**zero, 'pages': [1]})
-        args = self.project.command('generate', {**zero, 'pages': [1], 'scope': 'plain'})
+            self.project.command('generate', {**zero, 'ids': ['p01-01']})
+        args = self.project.command('generate', {**zero, 'ids': ['p01-02']})
         self.assertEqual(args[args.index('--ids') + 1], 'p01-02')
         self.assertNotIn('--allow-anlas', args)
         paid = {'seed': 'auto', 'execute': True, 'scope': 'reference', 'allow_reference_anlas': True, 'anlas_limit': 15,
-                'confirm_v5_allowance': True, 'cost_note': '利用者が今回の3枚分を許可'}
-        args = self.project.command('generate', {**paid, 'all': True})
-        self.assertEqual(args[args.index('--ids') + 1], 'p01-01,p02-01')
+                'confirm_v5_allowance': True, 'cost_note': '利用者が今回の2枚分を許可', 'ids': ['p01-01']}
+        args = self.project.command('generate', paid)
+        self.assertEqual(args[args.index('--ids') + 1], 'p01-01')
         self.assertIn('--allow-anlas', args)
         self.assertIn('--confirm-v5-allowance', args)
         self.assertNotIn('--confirm-zero-anlas', args)
         self.assertIn('15 Anlas', args[args.index('--cost-note') + 1])
         for change in ({'allow_reference_anlas': False}, {'allow_reference_anlas': 'true'}, {'confirm_v5_allowance': False},
-                       {'cost_note': ' '}, {'anlas_limit': 14}, {'anlas_limit': 0}, {'anlas_limit': '15'}, {'anlas_limit': None},
-                       {'max': 1}, {'scope': 'other'}):
+                       {'cost_note': ' '}, {'anlas_limit': 9}, {'anlas_limit': 0}, {'anlas_limit': '15'}, {'anlas_limit': None},
+                       {'scope': 'other'}, {'all': True}, {'ids': ['p01-01', 'p02-01']}):
             with self.subTest(change=change), self.assertRaises(ValueError):
-                self.project.command('generate', {**paid, 'all': True, **change})
+                self.project.command('generate', {**paid, **change})
         with self.assertRaises(ValueError):
             self.project.command('generate', {**paid, 'ids': ['p01-02']})
         # 送信なしの確認は、参照付きでもそのまま行える
@@ -417,7 +424,7 @@ class El extends Node { constructor(tag) { super(); this.tag = tag; this.kids = 
   get textContent() { return this.kids.map(k => k instanceof El ? k.textContent : k.text).join(''); } set textContent(t) { this.kids = [{text: String(t)}]; }
   all(test, found = []) { for (const k of this.kids) if (k instanceof El) { if (test(k)) found.push(k); k.all(test, found); } return found; } }
 const byId = {}, fields = {}, el = id => byId[id] ||= new El(id);
-for (const n of ['seed', 'max', 'confirm_zero_anlas', 'confirm_v5_allowance', 'accept_warnings', 'cost_note', 'scope', 'allow_reference_anlas', 'anlas_limit', 'remember_reference']) fields[n] = new El('input');
+for (const n of ['seed', 'confirm_zero_anlas', 'confirm_v5_allowance', 'accept_warnings', 'cost_note', 'allow_reference_anlas', 'anlas_limit', 'remember_reference']) fields[n] = new El('input');
 el('#genform').elements = {namedItem: n => fields[n]};
 global.Node = Node; global.document = {createElement: t => new El(t), createTextNode: t => Object.assign(new Node(), {text: t}), querySelector: el, querySelectorAll: () => []};
 const memory = {}; global.localStorage = {get length() { return Object.keys(memory).length; }, key: i => Object.keys(memory)[i], getItem: k => k in memory ? memory[k] : null,
@@ -448,26 +455,25 @@ const settle = () => new Promise(r => setTimeout(r, 20));
   await viewPanel(); v.all(e => e.tag === 'button' && e.textContent === '外す').forEach(b => b.onclick());
   assert.match(v.textContent, /参照なし/); await button('保存').onclick(); await settle();
   assert.equal('precise_references' in posts.pop()[1].data.parameters, false);
-  // 参照なしと参照付きが混ざるページ：既定は参照なし。参照付きを選ぶと許可と上限の欄へ切り替わる
-  fields.allow_reference_anlas.checked = true; generateDialog({pages: [1]}, '1ページ');
-  assert.equal(fields.allow_reference_anlas.checked, false); assert.match(el('#genrefs').textContent, /参照なし 1件／精密参照付き 1件（参照画像 のべ1枚・追加 5 Anlas/);
-  assert.equal(el('#genpaid').hidden, true); assert.equal(el('#genzero').hidden, false); assert.equal(el('#genscope').hidden, false);
-  fields.scope.value = 'reference'; fields.scope.onchange(); assert.equal(el('#genpaid').hidden, false); assert.equal(el('#genzero').hidden, true);
+  // 生成画面の対象は１コマだけ。精密参照付きのコマは、許可と上限の欄へ切り替わる（記憶していない許可は外れる）
+  fields.allow_reference_anlas.checked = true; generateDialog({ids: ['p01-01']}, 'p01-01');
+  assert.equal(fields.allow_reference_anlas.checked, false); assert.match(el('#genrefs').textContent, /精密参照付き（参照画像 1枚・追加 5 Anlasの見込み）/);
+  assert.equal(el('#genpaid').hidden, false); assert.equal(el('#genzero').hidden, true);
   fields.confirm_zero_anlas.checked = true; fields.confirm_v5_allowance.checked = true; fields.allow_reference_anlas.checked = true; fields.anlas_limit.value = '5'; fields.cost_note.value = '許可';
   el('#gen').returnValue = 'exec'; el('#gen').onclose(); await settle();
-  const sent = posts.pop()[1]; assert.equal(sent.scope, 'reference'); assert.equal(sent.confirm_zero_anlas, false); assert.equal(sent.allow_reference_anlas, true); assert.equal(sent.anlas_limit, 5);
-  generateDialog({ids: ['p01-02']}, 'p01-02'); assert.equal(el('#genscope').hidden, true); assert.equal(el('#genpaid').hidden, true);
+  const sent = posts.pop()[1]; assert.deepEqual(sent.ids, ['p01-01']); assert.equal('max' in sent, false); assert.equal('pages' in sent, false); assert.equal(sent.scope, 'reference'); assert.equal(sent.confirm_zero_anlas, false); assert.equal(sent.allow_reference_anlas, true); assert.equal(sent.anlas_limit, 5);
+  generateDialog({ids: ['p01-02']}, 'p01-02'); assert.equal(el('#genzero').hidden, false); assert.equal(el('#genpaid').hidden, true);
   el('#gen').returnValue = 'exec'; el('#gen').onclose(); await settle();
   const plain = posts.pop()[1]; assert.equal(plain.scope, 'all'); assert.equal('allow_reference_anlas' in plain, false);
   // 「精密参照の入力内容を記憶」：ONで閉じると許可と上限Anlasを次回も入れておく。OFFで閉じると記憶を消す
-  generateDialog({pages: [1]}, '1ページ'); assert.equal(fields.remember_reference.checked, false); assert.equal(fields.allow_reference_anlas.checked, false);
-  fields.scope.value = 'reference'; fields.scope.onchange(); fields.allow_reference_anlas.checked = true; fields.anlas_limit.value = '5'; fields.remember_reference.checked = true;
+  generateDialog({ids: ['p01-01']}, 'p01-01'); assert.equal(fields.remember_reference.checked, false); assert.equal(fields.allow_reference_anlas.checked, false);
+  fields.allow_reference_anlas.checked = true; fields.anlas_limit.value = '5'; fields.remember_reference.checked = true;
   el('#gen').returnValue = 'dry'; el('#gen').onclose(); await settle(); posts.pop();
   fields.allow_reference_anlas.checked = false; fields.anlas_limit.value = ''; fields.remember_reference.checked = false;
-  generateDialog({pages: [1]}, '1ページ'); assert.equal(fields.remember_reference.checked, true); assert.equal(fields.allow_reference_anlas.checked, true); assert.equal(fields.anlas_limit.value, '5');
-  fields.scope.value = 'reference'; fields.remember_reference.checked = false; el('#gen').returnValue = 'exec'; el('#gen').onclose(); await settle();
+  generateDialog({ids: ['p01-01']}, 'p01-01'); assert.equal(fields.remember_reference.checked, true); assert.equal(fields.allow_reference_anlas.checked, true); assert.equal(fields.anlas_limit.value, '5');
+  fields.remember_reference.checked = false; el('#gen').returnValue = 'exec'; el('#gen').onclose(); await settle();
   assert.equal(posts.pop()[1].allow_reference_anlas, true);
-  generateDialog({pages: [1]}, '1ページ'); assert.equal(fields.remember_reference.checked, false); assert.equal(fields.allow_reference_anlas.checked, false); assert.equal(fields.anlas_limit.value, '');
+  generateDialog({ids: ['p01-01']}, 'p01-01'); assert.equal(fields.remember_reference.checked, false); assert.equal(fields.allow_reference_anlas.checked, false); assert.equal(fields.anlas_limit.value, '');
   // 変数タブの下部：既定の絵柄の保存と、キャラ画像の一覧からの置換
   tab = 'vars'; render(); const w = el('#view'), wbutton = text => w.all(e => e.tag === 'button' && e.textContent === text)[0];
   const style = w.all(e => e.attrs.list === 'refimages')[0]; assert.match(style.attrs.placeholder, /^例 /);

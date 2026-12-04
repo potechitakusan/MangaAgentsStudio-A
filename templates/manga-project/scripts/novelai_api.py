@@ -437,7 +437,8 @@ def run(args, root: Path) -> None:
         print(f"精密参照の追加分: {surcharge} Anlas（基本生成料金は別途確認）")
     print("要求SHA-256: " + digest)
     if not args.execute:
-        print("送信なし。実行には--executeと費用確認の指定が必要です。")
+        print("送信なし。実行には--executeと費用確認の指定が必要です。"
+              "NovelAIの利用条件により、生成は１回ごとに人間自身の操作で起動します（AIエージェント・ループ・バッチからは実行しません）。")
         return
     execute_generation(root, request, payload, args.output, args)
 
@@ -594,7 +595,7 @@ def main() -> int:
     generate = commands.add_parser("generate", help="１枚生成。既定は送信しない要求確認")
     generate.add_argument("--request", required=True, help="作品内の生成要求JSON")
     generate.add_argument("--output", default="output/novelai/test-001.png")
-    generate.add_argument("--execute", action="store_true", help="人が依頼した生成を１回送信する")
+    generate.add_argument("--execute", action="store_true", help="人間が自分で実行して、生成を１回送信する（AIエージェント・ループ・バッチからは呼ばない）")
     costs = generate.add_mutually_exclusive_group()
     costs.add_argument("--confirm-zero-anlas", action="store_true", help="今回の全設定で0 Anlasを確認済み")
     costs.add_argument("--allow-anlas", action="store_true", help="今回の設定でのAnlas消費をユーザーが明示許可済み")

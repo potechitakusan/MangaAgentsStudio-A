@@ -21,7 +21,7 @@
 | --- | --- | --- |
 | 工程と確認の順序、PNG確認からPSD引き渡しまでの流れ | [漫画制作のプロセス](knowledge/manga/08-workflow-review.md)、[PSD引き渡し](knowledge/psd-handoff.md) | エージェント・利用者共通（新規作品へ同梱） |
 | 作画環境の選び方とOpus等の費用・一貫性ルール | [AIによる画像制作](knowledge/ai-production.md)、[コマ割り方針](knowledge/panel-layout-policy.md) | エージェント・利用者共通（新規作品へ同梱） |
-| NovelAI APIでの接続・要求組み立て・一括生成・組版 | [NovelAI制作手順](../templates/manga-project/docs/knowledge/novelai-composed-production.md)、[NovelAI API接続手順](knowledge/novelai-api.md) | エージェント・利用者共通（新規作品へ同梱。画風見本 `resources/novelai-style-samples/index.html` はキット側を参照） |
+| NovelAI APIでの接続・要求組み立て・１件ずつの生成・組版 | [NovelAI制作手順](../templates/manga-project/docs/knowledge/novelai-composed-production.md)、[NovelAI API接続手順](knowledge/novelai-api.md) | エージェント・利用者共通（新規作品へ同梱。画風見本 `resources/novelai-style-samples/index.html` はキット側を参照） |
 | PixAI APIでの接続・モデル選択・要求組み立て・一括生成・組版 | [PixAI制作手順](../templates/manga-project/docs/knowledge/pixai-composed-production.md)、[PixAI API接続手順](knowledge/pixai-api.md) | エージェント・利用者共通（新規作品へ同梱。モデル・画風見本 `resources/pixai-model-samples/index.html` はキット側を参照） |
 | 外部機能（ComfyUI / Qwen等）へ下絵・参照を渡しコマ別に作る | [共通手順](knowledge/external-panel-i2i.md)、[Qwen-Image 2.1](knowledge/image-generation/qwen-image-2.1.md)、[根拠と限界](knowledge/image-generation/production-evidence.md) | エージェント・利用者共通（新規作品へ同梱） |
 | 知識・技法と記入雛形を選ぶ | [ノウハウ一覧](../templates/manga-project/docs/MANGA-KNOWHOW.md) | エージェント・利用者共通（新規作品へ同梱） |

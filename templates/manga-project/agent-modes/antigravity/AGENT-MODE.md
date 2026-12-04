@@ -14,7 +14,7 @@
 
 - Codexのimagegenが利用できる前提を置かない。作画前に、このセッションで利用可能な生成・編集・画像表示機能、採用モデル、入力方式を確認する。Geminiというモデル名だけで画像生成機能があると判断しない。
 - 作画は、作品で採用した生成環境の手順に従う。ユーザーの指定か、作品の記録（`docs/PLAN.md`・`docs/PROGRESS.md` 等）にある採用済みの環境を使う。指定も記録もない場合の既定はNovelAI。
-  - NovelAI：コマ別の素材生成と別組版。`docs/knowledge/novelai-composed-production.md`、`config/novelai-production-policy.json`、`scripts/novelai_batch.py` に従う。
+  - NovelAI：コマ別の素材生成と別組版。`docs/knowledge/novelai-composed-production.md`、`config/novelai-production-policy.json`、`scripts/novelai_batch.py` に従う。生成の送信はエージェントが実行せず、利用者が１件ずつ実行する（`AGENTS.md`）。
   - PixAI：コマ別の素材生成と別組版。`docs/knowledge/pixai-composed-production.md`、`config/pixai-production-policy.json`、`scripts/pixai_compose.py`・`scripts/pixai_batch.py` に従う。NovelAIの手順・スクリプトと混ぜない。
   - どの環境でも、キー・画風・費用・使用枠の確認、人物試作、要求JSON、採用候補、作画後の照合、ページ組み直しを省略しない。
 - ユーザーがそれ以外の生成環境や素材を指定した場合はその手順に従う。imagegen専用のページ一括生成・画像内文字生成の規則を他の環境へ一律適用せず、文字・吹き出しは共通方針どおり作画後に別に載せる。
@@ -26,6 +26,7 @@
 - 候補・採用画像・完成ページPNGを、実際の画像表示機能で開いて確認する。パスの存在・画像寸法・生成ログだけで目視済みの照合表を書かない。
 - 画像を表示できない場合は目視確認を未実施として扱い、PNGのパスを提示してユーザーの確認を求める。画像を開くためにブラウザーを起動しない。
 - Chrome・Edgeの起動・接続・操作の禁止はAntigravityにも適用する。内蔵ブラウザー、ブラウザー用エージェント、Playwright・Selenium・CDP・ヘッドレス実行、既定ブラウザー経由も使わない。資料調査はブラウザー操作を伴わない検索・取得を使う。HTML等はパス・URLを提示してユーザーが開く。
+- NovelAIの生成の送信（`--execute` を付けたコマンド、WebUIの生成操作）は、権限設定で許可されていてもエージェントが実行しない。`AGENTS.md` のとおり、利用者が１件ずつ実行する。
 - 通信・コマンドが権限やサンドボックスで拒否された場合はその環境の許可手順に従う。権限設定を勝手に変えたり、失敗だけでキーの再設定を求めたりしない。作成先はキット外のため、許可された作業範囲も確認する。
 
 ## スキル・任意の日本語推敲

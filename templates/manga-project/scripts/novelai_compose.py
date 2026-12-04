@@ -366,7 +366,7 @@ def parse_args(argv: list[str]):
     parser.add_argument("--force", action="store_true", help="同名の要求JSONを上書きする")
     parser.add_argument("--dry-run", action="store_true", help="保存せず、組み立てた内容だけ表示する")
     parser.add_argument("--no-check", action="store_true", help="保存後の送信なし確認（警告点検）を省く")
-    parser.add_argument("--execute", action="store_true", help="確認後に novelai_batch.py generate で送信する")
+    parser.add_argument("--execute", action="store_true", help="確認後に novelai_batch.py generate で送信する（人間が自分で実行する場合だけ。AIエージェントからは呼ばない）")
     parser.add_argument("--accept-warnings", action="store_true")
     costs = parser.add_mutually_exclusive_group()
     costs.add_argument("--confirm-zero-anlas", action="store_true")

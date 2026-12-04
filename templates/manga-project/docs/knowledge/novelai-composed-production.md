@@ -2,6 +2,8 @@
 
 ユーザー採用：2026-09-20。NovelAIで漫画制作を始めるときに読む。生成条件は時間とモデルで変わるため送信直前に再確認する。
 
+**生成の送信は人間が１件ずつ行う（2026-12-04）。** NovelAIの利用条件により、Codexは `--execute` 付きの生成コマンドやWebUIの生成操作を実行しない。Codexは要求の作成と送信なしの確認までを行い、生成するコマと方法（WebUIのURL、または要求ごとのコマンド）を利用者へ案内し、生成完了の連絡を受けてから照合・採用・組版へ進む。この文書の「生成する」は、特に断らない限り利用者による生成を指す。根拠と扱いの一覧は [生成は人間が１回ずつ起動する](novelai-api.md#human-action)。
+
 ## 制作開始と画風
 
 1. 作品のOPTION、既存の画風指定、`config/novelai-production-policy.json` を確認する。作品固有の指示を優先する。
@@ -34,7 +36,7 @@ Codexでコマ割りと読み順を設計し、NovelAIは文字・枠のない�
 
 ### 本番前の人物試作
 
-コマの生成へ進む前に、主要人物ごとに人物試作を１回生成する（既定はOpusの無料条件内。複数人物を１枚にまとめてもよい）。精密参照を使うかの確認と使い方は[V5の精密参照を使うか確認する](#precise-references)に従う。字コンテやキャラ設定の外見（髪の長さ・色、眼鏡、上着と制服の重ね順、小物の左右）と照合し、ずれがあれば人物の外見文を直してから本番へ進む。試作と修正内容は制作記録へ残す。依頼で人物試作を省く指示がある場合はそれに従う。
+コマの生成へ進む前に、主要人物ごとに人物試作の要求を用意し、利用者に１回ずつ生成してもらう（既定はOpusの無料条件内。複数人物を１枚にまとめてもよい）。精密参照を使うかの確認と使い方は[V5の精密参照を使うか確認する](#precise-references)に従う。字コンテやキャラ設定の外見（髪の長さ・色、眼鏡、上着と制服の重ね順、小物の左右）と照合し、ずれがあれば人物の外見文を直してから本番へ進む。試作と修正内容は制作記録へ残す。依頼で人物試作を省く指示がある場合はそれに従う。
 
 <a id="precise-references"></a>
 
@@ -67,7 +69,7 @@ V5の精密参照は有料のため自動では使わず、許可された範囲
 3. **種類を選ぶ**。参照を足すほど追加料金が増えるため、必要な種類だけを付ける。
    - 服が変わらない人物は `character-same-outfit`、着替える人物は `character` から試す。別の衣装を着せるときは `character` と `outfit` を組み合わせる。
    - 絵柄だけなら `style`。キャラと絵柄を同じ画像から取る場合は `character-and-style`（服も優先するなら `character-and-style-same-outfit`）にすると、参照1枚で済む。
-4. **1人が映る1コマで試す**。送信なしの確認で追加料金を見てから、許可の範囲で1枚生成する。許可が追加料金だけの場合は、送信前に `python -X utf8 scripts/novelai_api.py status` で残量を1回確かめ、不足・不明なら送信しない。確かめた場合だけ `--allow-anlas` と `--confirm-v5-allowance` を併用する（照会結果が契約・利用上限の不足を示せば止まる。`--allow-anlas` だけでは不足でも止まらない）。生成後に `status` の残量の数値か、NovelAIの画面のAnlas残高を前後で比べ、実際の消費を記録する。見込みより多い場合や、確認できない場合は、残りを送信せずに報告する。
+4. **1人が映る1コマで試す**。送信なしの確認で追加料金を見てから、許可の範囲で利用者が1枚生成する。許可が追加料金だけの場合は、送信前に `python -X utf8 scripts/novelai_api.py status` で残量を1回確かめ、不足・不明なら送信しない。確かめた場合だけ `--allow-anlas` と `--confirm-v5-allowance` を併用する（照会結果が契約・利用上限の不足を示せば止まる。`--allow-anlas` だけでは不足でも止まらない）。生成後に `status` の残量の数値か、NovelAIの画面のAnlas残高を前後で比べ、実際の消費を記録する。見込みより多い場合や、確認できない場合は、残りを送信せずに報告する。
 5. **効き方を見比べる**。キャラは顔・髪・服、衣装は襟・飾り・裾など、絵柄は線・塗り・色が参照と合うかを見る。参照元の角度・表情・背景まで写っていないか、別の種類の特徴が混ざっていないかも見る。強すぎるときは強度を下げて試す（許可の範囲内）。参照なしと差がなければ、使わない方法へ戻すことを提案する。
 6. **本番のコマに付ける**。外見文・衣装の特徴・採用した画風文は省かず、参照と食い違わせない。キットの送信形式には参照と人物を対応させる項目がないため、2人以上が映るコマは特徴が混ざり得る。先に1コマで試し、混ざる場合は参照を減らす。人物が小さいコマ・後ろ姿・手元だけのコマはキャラの参照なしを、衣装の特徴が見えないコマは衣装の参照なしを候補にする。
 
@@ -76,7 +78,7 @@ V5の精密参照は有料のため自動では使わず、許可された範囲
 python -X utf8 scripts/novelai_compose.py --id p01-01 <構図・人物・画風の指定> --reference character input/novelai/references/mio-v1.png 1 --reference outfit input/novelai/references/mio-uniform-v1.png 1 --reference style input/novelai/references/style-v1.png 1
 # 追加料金を含む送信なしの確認
 python -X utf8 scripts/novelai_batch.py generate --ids p01-01
-# 明示許可の範囲だけ（追加料金だけの許可なら、残量を確かめて --confirm-v5-allowance も付ける）
+# 人間が自分で実行する。明示許可の範囲だけ（追加料金だけの許可なら、残量を確かめて --confirm-v5-allowance も付ける）
 python -X utf8 scripts/novelai_batch.py generate --ids p01-01 --execute --allow-anlas --confirm-v5-allowance --cost-note '許可の内容・上限・確認した費用と日付'
 ```
 
@@ -103,7 +105,7 @@ NovelAIで人物・物の画面内位置を誘導する機能。人物別プロ�
 
 1. 二人の左右、上下に分かれた位置、小物の置き場所など、配置を読む必要があるコマで使用を検討する。自動配置で意図を表せるコマでは使わなくてよい。
 2. 人物数はBaseに、各人物の外見・動作は対応するCharacterへ書く。位置指定に合わせて人物別入力を上から下・左から右の順に並べ、`on the left`・`on the right` 等の自然言語も整合させる。漫画の右から左への読み順を、そのままCharacterの入力順にしない。
-3. APIでは [配置ピンの要求](novelai-api.md#position-pins) の構造を使う。V4／V4.5には自由配置を前提とした精密座標を流用せず、使用モデルのグリッドと対応を確認する。設定した対象・位置・狙いは既存の要求JSONと [一括生成の記録](../production/NOVELAI-BATCH.md) に残す。
+3. APIでは [配置ピンの要求](novelai-api.md#position-pins) の構造を使う。V4／V4.5には自由配置を前提とした精密座標を流用せず、使用モデルのグリッドと対応を確認する。設定した対象・位置・狙いは既存の要求JSONと [NovelAI生成の記録](../production/NOVELAI-BATCH.md) に残す。
 4. ピンは生成素材全体の位置指定。ページ内の座標を直接渡さず、切り抜き・拡大・回転後も顔・手・接点が残る位置を考える。ピンだけで姿勢、視線、手と小物の接触、前後の奥行きは保証されないので、必要な関係は文章でも指定する。
 5. 採用前に画像を実際に開き、人物の取り違え、左右・上下、物との関係、切り抜き後の見え方を照合する。位置を変えた場合はCharacterの順序と位置の文章も再確認する。
 
@@ -186,7 +188,7 @@ NovelAIで人物・物の画面内位置を誘導する機能。人物別プロ�
 
 ### 送信前の内容照合
 
-`manga-ai-production` でプロンプトを作成・点検するときは、変数展開後の本文・人物別本文・座標・否定文を一緒に読み、次を字コンテと照合する。作成直後と、変更した要求を送る前に確認する。記録は [NovelAI一括生成の記録](../production/NOVELAI-BATCH.md) の既存の要求ごとの記録へまとめ、全プロンプトの別コピーは作らない。
+`manga-ai-production` でプロンプトを作成・点検するときは、変数展開後の本文・人物別本文・座標・否定文を一緒に読み、次を字コンテと照合する。作成直後と、変更した要求を送る前に確認する。記録は [NovelAI生成の記録](../production/NOVELAI-BATCH.md) の既存の要求ごとの記録へまとめ、全プロンプトの別コピーは作らない。
 
 | 確認 | 判定する内容 |
 | --- | --- |
@@ -197,15 +199,15 @@ NovelAIで人物・物の画面内位置を誘導する機能。人物別プロ�
 
 不一致は要求を直す。資料不足は未確認として対象と理由を残し、必須の動作や前後の接続が決まるまで該当要求を送らない。ユーザーに追加設定の一括回答を求める手順にはしない。チェック記録は「要求ID／必須の関係／継続・変更状態／照合結果・修正理由」の形で残せる。自動点検で警告がなくても、この内容照合の代わりにはならない。
 
-`novelai_batch.py generate` は送信前に上の2・3・5・6・9と画角の連続を点検し、警告を表示する（8の識別特徴は `NOVELAI_CHECK_IDENTITY=1` の場合だけ点検する）。警告が残る要求は、プロンプトを直すか、残す理由を [NovelAI一括生成の記録](../production/NOVELAI-BATCH.md) に書いてから `--accept-warnings` を付けて送信する。点検は語の検出であり、関係・継続状態・文字分離を意味として判定するものではない。`--accept-warnings` で内容照合を省略しない。
+`novelai_batch.py generate` は送信前に上の2・3・5・6・9と画角の連続を点検し、警告を表示する（8の識別特徴は `NOVELAI_CHECK_IDENTITY=1` の場合だけ点検する）。警告が残る要求は、プロンプトを直すか、残す理由を [NovelAI生成の記録](../production/NOVELAI-BATCH.md) に書いてから `--accept-warnings` を付けて送信する。点検は語の検出であり、関係・継続状態・文字分離を意味として判定するものではない。`--accept-warnings` で内容照合を省略しない。
 
 出典と適用範囲：既存の [制作根拠E4](image-generation/production-evidence.md#e4) の関係記述、[空間の連続性V13](manga/02-visual-direction.md#v13) を、生成要求への展開手順として具体化した。人物別入力・位置の自然言語による補強・行為タグは [NovelAI公式文書](https://docs.novelai.net/en/image/multiplecharacters/)、自然言語と日本語の対応は [V5公式発表](https://journal.novelai.net/novelai-diffusion-v5-release-jp-343211a45664/)（確認日：2026-10-03）。
 
 <a id="batch"></a>
 
-### 要求JSON・一括生成・採用・組み直し（人間が再実施できる形）
+### 要求JSON・１件ずつの生成・採用・組み直し（人間が再実施できる形）
 
-NovelAIの生成は結果のばらつきが大きい。人間がページ単位・全ページで何度か生成し直し、採用する画像を選んでから続きを進められるように、要求と構成をすべてファイルに残し、同梱の `scripts/novelai_batch.py` で生成・採用・組み直しを行う。独自の生成・組版スクリプトで置き換えない。
+NovelAIの生成は結果のばらつきが大きい。人間がコマごとに何度か生成し直し、採用する画像を選んでから続きを進められるように、要求と構成をすべてファイルに残し、同梱の `scripts/novelai_batch.py` で送信なしの確認・生成・採用・組み直しを行う。生成の送信は人間が１件ずつ行い、Codexは実行しない。独自の生成・組版スクリプトで置き換えない。
 
 | 置き場所 | 内容 |
 | --- | --- |
@@ -235,10 +237,10 @@ NovelAIの生成は結果のばらつきが大きい。人間がページ単位�
 コマンド（作品ルートで実行）：
 
 ```powershell
-# 送信せずに内容・寸法・seedを確認
+# 送信せずに、送るプロンプト・寸法・seedを確認（全ページは --all、特定コマは --ids p01-02,p01-04）
 python -X utf8 scripts/novelai_batch.py generate --page 1
-# 1ページ分を１枚ずつ順に生成（全ページは --all、特定コマは --ids p01-02,p01-04）
-python -X utf8 scripts/novelai_batch.py generate --page 1 --execute --accept-warnings --confirm-zero-anlas --confirm-v5-allowance --cost-note '確認した方法・日時'
+# 人間が自分で実行する：要求１件を生成（１回の実行につき１件だけ。次のコマは --ids を変えてもう一度実行する）
+python -X utf8 scripts/novelai_batch.py generate --ids p01-01 --execute --accept-warnings --confirm-zero-anlas --confirm-v5-allowance --cost-note '確認した方法・日時'
 # 候補を見比べて採用
 python -X utf8 scripts/novelai_batch.py list --page 1
 python -X utf8 scripts/novelai_batch.py adopt p01-02 --candidate 3
@@ -249,18 +251,18 @@ python -X utf8 scripts/novelai_batch.py build --page 1
 python -X utf8 scripts/novelai_batch.py build --all --write-psd
 ```
 
-- `generate` は初回は要求のseed、２回目以降は乱数のseedを使う（`--seed request` で固定）。１件ずつ送信し、送信間隔は既定３秒、１回の上限は既定30件。失敗したら残りを送らずに止まり、自動再送しない。結果不明の実行記録があるコマは、確認して記録を移すまで再生成しない。移すときは、NovelAI側の画像の履歴と消費を確認してから `move-unknown --ids <要求ID> --confirm-checked --note '確認した内容'` を使う（`failed/<日時>-rNNN/` へ移し、削除しない。`--confirm-checked` なしは対象の表示だけ）。費用確認のフラグは `novelai_api.py` と同じ意味で、確認していないフラグを付けない。
+- `generate` は初回は要求のseed、２回目以降は乱数のseedを使う（`--seed request` で固定）。送信なしの確認は、変数展開後の本文・人物別本文・除外文と、１件ずつ生成するためのコマンドを表示する。`--execute` は１回の実行につき要求１件だけを送信する（`--page`・`--all`・複数の `--ids` を付けた `--execute` は、１件も送らずに止まる）。ループや別のスクリプトから繰り返し呼ばない。失敗しても自動再送しない。結果不明の実行記録があるコマは、確認して記録を移すまで再生成しない。移すときは、NovelAI側の画像の履歴と消費を確認してから `move-unknown --ids <要求ID> --confirm-checked --note '確認した内容'` を使う（`failed/<日時>-rNNN/` へ移し、削除しない。`--confirm-checked` なしは対象の表示だけ）。費用確認のフラグは `novelai_api.py` と同じ意味で、確認していないフラグを付けない。
 - 生成・再生成の実行例は `--accept-warnings` 付き。警告をチェックし、残っていれば送信を止めたい場合は外す。付けた場合も警告は表示され、費用確認やエラーの検証は省略されない。
 - `adopt-latest` は対象の各フォルダの最大番号のPNGを採用する（全ページは `--all`、特定コマは `--ids`）。対象に候補PNGがなければ採用記録を変更せず止まる。新しい生成が失敗したコマは以前の最大番号が選ばれるため、生成結果と画像を確認する。詳細は [編集・再生成のREADME](../novelai-prompts/README.md#各フォルダの最新番号をまとめて採用する)。
 - `build` は採用画像が未選択なら止まる。画像がコマの一部を覆えない配置は警告を出す。人間がコマンドで作ったPSDは、あとからペイントソフトで調整する前提とする。Codexが引き渡すPSDは、従来どおりPNGの修正確認とPSD作成の指示がそろってから作る。
 - 要求の書き方を比べるときは、変更前の採用要求を差し替え案（`p01-03b.json` 等）と別に残す。両方の `parameters.seed` を同じ値にして `--seed request` で生成する。本文の変更を評価するときは、参照画像と強度、配置ピン、除外文、その他の生成設定を固定し、送信記録で変更箇所を照合する。再現性を確かめる必要があるときは、Seedを変えて複数の組を作る。変更内容、未変更の要求（対照）が成功したか、失敗したSeedを含む全試行を記録する。対照が成功していない組から、その語が必要・不要とは結論しない。[制作根拠E4](image-generation/production-evidence.md#e4)・[制作根拠E6](image-generation/production-evidence.md#e6)
-- Codexは最初の作画でもこの手順を使い、各ページのコマンドを [NovelAI一括生成の記録](../production/NOVELAI-BATCH.md) に残す。ユーザーに見せるPNGは `build` の出力を使う。
+- Codexは最初の作画でもこの手順で要求の作成と送信なしの確認までを行い、生成は利用者に依頼する（WebUIの案内、または要求ごとのコマンドの提示）。要求ごとのコマンドを [NovelAI生成の記録](../production/NOVELAI-BATCH.md) に残す。ユーザーに見せるPNGは `build` の出力を使う。
 
 <a id="compose"></a>
 
 ### 引数から要求JSONを組み立てる（`scripts/novelai_compose.py`）
 
-**NovelAI APIで生成する要求の標準の組み立て手段。** モデルはV5（既定 `nai-diffusion-5-curated`。Fullは書き込みが多くなり漫画に向かないため既定にしない）で、V4.5はユーザーから指定があった場合だけ使う。絵柄・背景・人物別の文・配置ピン・生成設定を引数で受け取り、要求JSONを `input/novelai/requests/<ID>.json` へ保存する。V5の精密参照は `--reference` で追加できる。通信はせず、保存後に `novelai_batch.py generate` と同じ送信なし確認を表示する。送信・費用確認・実行記録は従来どおり `novelai_batch.py` が行い、`--execute` と費用確認フラグを渡したときだけ同じ処理へ引き継ぐ。保存した要求JSONは手で編集してよく、引数を使わずJSONを直接書いても同じ `generate` で送れる。i2i等で改造が必要な場合はこのスクリプトを元にし、追加機能の費用・書式は [API手順](novelai-api.md#compose-standard) で先に確認する。スクリプトは作品「NAIプロンプト検証」（ユーザー指示、2026-10-05）で作成・検証されたもの。
+**NovelAI APIで生成する要求の標準の組み立て手段。** モデルはV5（既定 `nai-diffusion-5-curated`。Fullは書き込みが多くなり漫画に向かないため既定にしない）で、V4.5はユーザーから指定があった場合だけ使う。絵柄・背景・人物別の文・配置ピン・生成設定を引数で受け取り、要求JSONを `input/novelai/requests/<ID>.json` へ保存する。V5の精密参照は `--reference` で追加できる。通信はせず、保存後に `novelai_batch.py generate` と同じ送信なし確認を表示する。送信・費用確認・実行記録は従来どおり `novelai_batch.py` が行い、`--execute` と費用確認フラグを渡したときだけ同じ処理へ引き継ぐ（`--execute` は人間が自分で実行する場合だけ使う）。保存した要求JSONは手で編集してよく、引数を使わずJSONを直接書いても同じ `generate` で送れる。i2i等で改造が必要な場合はこのスクリプトを元にし、追加機能の費用・書式は [API手順](novelai-api.md#compose-standard) で先に確認する。スクリプトは作品「NAIプロンプト検証」（ユーザー指示、2026-10-05）で作成・検証されたもの。
 
 ```powershell
 python -X utf8 scripts/novelai_compose.py --id p01-03 --seed 123 `
@@ -290,7 +292,7 @@ python -X utf8 scripts/novelai_compose.py --id p01-03 --seed 123 `
    - 分ける理由：V5の精密参照でキャラ・衣装の画像を差し替えても、プロンプトに元の外見・衣装の説明が残ると画像がプロンプトの方に引っ張られた（2026-11-26の利用者の観察。条件・強度ごとの比較は未検証）。分けておけば、差し替えた画像に合わせて衣装や特徴の文だけを直せる。
 2. `python -X utf8 scripts/novelai_batch.py env-set NOVELAI_CHAR_MIO --value-file input/novelai/char-mio.txt` で `.env.novelai` へ書く（衣装は `NOVELAI_CHAR_MIO_OUTFIT` を同じように書く）。`.env.novelai` の他の行は変更しない。APIキーは共通設定の `.env` 等にあり、表示・変更しない。
 3. `templatize NOVELAI_CHAR_MIO --dry-run` で置き換える箇所を確認し、`templatize NOVELAI_CHAR_MIO` で要求JSON内の同じ文を変数に置き換える。特徴と衣装が１つの文に続けて書かれている場合は、それぞれの値がその文の一部と一致するように分け、両方の変数で templatize する。置き換え後の文を `--dry-run` の件数と要求JSONで確かめる。
-4. `vars` で変数名を確認し、変数名と使う要求を [NovelAI一括生成の記録](../production/NOVELAI-BATCH.md) に残す。
+4. `vars` で変数名を確認し、変数名と使う要求を [NovelAI生成の記録](../production/NOVELAI-BATCH.md) に残す。
 
 以後、人間は `.env.novelai` の値を書き換えてから `generate` を再実施できる。生成時には変数を展開した要求が実行記録に残る。`NOVELAI_CHAR_*`・`NOVELAI_STYLE_*`・`NOVELAI_BACKGROUND_*` 以外の変数・APIキーは要求へ展開しない。同じ変数が環境変数と `.env.novelai` の両方にあると止まる。以前の版で `.env`・`.secrets/` に置いた変数・補助設定が残っていると止まり、`python -X utf8 scripts/novelai_batch.py env-migrate` で `.env.novelai` へ移すよう案内する（APIキー等の他の行は残す。`--dry-run` で確認のみ）。移行先への保存が成功してから元の行を除く。途中で保存に失敗した場合は両方に同じ変数が残ることがあるため、移行先の値を確認してから重複を整理する。
 
@@ -298,7 +300,7 @@ python -X utf8 scripts/novelai_compose.py --id p01-03 --seed 123 `
 
 日本語の値はUTF-8の１行で保存・展開できる。翻訳機能はなく、モデルによる解釈は画像で確認する。特徴チェックは既定では行わず、`NOVELAI_CHECK_IDENTITY=1` を指定した場合だけ `characters.json` に登録した語と展開後の要求を照合する（画像認識・意味理解ではない）。キャラ外見を変更したら同ファイルの特徴と見える特徴の指定（`cast`）も合わせ、人物別入力への割り当ては別途内容照合する。絵柄・背景に同じ特徴チェックを強制しない。
 
-実際の編集例、テキストからの反映、送信なし確認、再生成・採用・PNG／PSDの組み直しは [利用者向けREADME](../novelai-prompts/README.md) にまとめる。この機能はNovelAI一括生成専用で、他の生成手段へ適用しない。
+実際の編集例、テキストからの反映、送信なし確認、再生成・採用・PNG／PSDの組み直しは [利用者向けREADME](../novelai-prompts/README.md) にまとめる。この機能はNovelAIの制作手順専用で、他の生成手段へ適用しない。
 
 ### 作画後の照合（組版の前に必ず行う）
 

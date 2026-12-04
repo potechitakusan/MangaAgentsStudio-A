@@ -65,7 +65,7 @@ APIキーの追加設定は不要です。現在のCodexセッションで画像
 
 ### B. NovelAI APIを使う場合
 
-同梱の `scripts/novelai_api.py`・`scripts/novelai_compose.py`・`scripts/novelai_batch.py` で、キーの自動読込・契約照会・要求の組み立て・一括生成・採用・ページの組み直しができます（通信・生成自体はPython 3.10以上の標準ライブラリのみで動作し、V5の精密参照と組版・PNGの `build` には `Pillow` を使います。PSD出力は上記の共通条件に従い、Python 3.12以上と `Pillow`・`numpy`・`psd-tools` を用意します）。詳細は [NovelAI APIの接続手順](knowledge/novelai-api.md) と [NovelAIでの制作手順](knowledge/novelai-composed-production.md) を参照してください。
+同梱の `scripts/novelai_api.py`・`scripts/novelai_compose.py`・`scripts/novelai_batch.py` で、キーの自動読込・契約照会・要求の組み立て・送信なしの確認・１件ずつの生成・採用・ページの組み直しができます（NovelAIの利用条件により、生成の送信はご自身が1コマずつ実行します。AIエージェントへは依頼できません。通信・生成自体はPython 3.10以上の標準ライブラリのみで動作し、V5の精密参照と組版・PNGの `build` には `Pillow` を使います。PSD出力は上記の共通条件に従い、Python 3.12以上と `Pillow`・`numpy`・`psd-tools` を用意します）。詳細は [NovelAI APIの接続手順](knowledge/novelai-api.md) と [NovelAIでの制作手順](knowledge/novelai-composed-production.md) を参照してください。
 
 1. **APIキーの用意**：作品の `.env` または `.secrets/novelai.env`（あるいは環境変数 `NOVELAI_API_KEY`）に、Persistent API tokenを次の1行で書きます。
    ```dotenv
