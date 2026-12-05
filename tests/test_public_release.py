@@ -13,7 +13,9 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.public_release import JPEG_JFIF_SEGMENT, PNG_IMAGE_CHUNKS, PNG_SIGNATURE, check, jpeg_segments, png_chunks, public_files
+from scripts.public_release import (ANTIGRAVITY_RULE_FILES, JPEG_JFIF_SEGMENT, PNG_IMAGE_CHUNKS, PNG_SIGNATURE,
+                                    RULE_FILE_LIMIT_BYTES, TEMPLATE_AGENTS, TEMPLATE_AGENTS_MAX_BYTES,
+                                    check, jpeg_segments, png_chunks, public_files)
 
 
 def png_chunk(kind, payload):
@@ -108,6 +110,18 @@ class PublicReleaseTests(unittest.TestCase):
             stream.write('\n<!-- process-checker:strong:start -->\n個人の指示\n<!-- process-checker:strong:end -->\n')
         with self.assertRaises(ValueError):
             public_files(self.root)
+
+    def test_template_instructions_stay_within_the_loading_limits(self):
+        self.assertFalse([error for error in check(self.root)['errors'] if 'バイト' in error])
+        agents = self.root / TEMPLATE_AGENTS
+        original = agents.read_bytes()
+        padding = '規'.encode('utf-8') * ((TEMPLATE_AGENTS_MAX_BYTES - len(original)) // 3 + 1)
+        agents.write_bytes(original + padding)
+        self.assertTrue(any('AGENTS.md' in error and 'バイト' in error for error in check(self.root)['errors']))
+        agents.write_bytes(original)
+        mode = self.root / ANTIGRAVITY_RULE_FILES[1]
+        mode.write_bytes(mode.read_bytes() + b'x' * RULE_FILE_LIMIT_BYTES)
+        self.assertTrue(any('Antigravity' in error and 'バイト' in error for error in check(self.root)['errors']))
 
     def test_absolute_working_path_is_rejected_but_urls_are_allowed(self):
         path = self.root / 'docs/knowledge/fixture.md'

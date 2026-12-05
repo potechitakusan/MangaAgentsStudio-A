@@ -5,11 +5,11 @@ description: 強化版コマ割り。字コンテからページのコマ割り�
 
 # 強化版コマ割り
 
-このSkillは漫画プロジェクト一式に同梱する。以下のパスは作業対象プロジェクトのルート基準。
+パスは作品のルート基準。このSkillのフォルダは `.agents/skills/manga-enhanced-panel-layout/`。
 
 ## 位置づけと使う条件
 
-- キットの既定のコマ割り方式。作品の `OPTION.md` の「強化版コマ割り」が「使用する」（既定）の範囲で使う。「使用しない」の作品と、「コマ割りテンプレート」を「使用する」「必須」にした範囲では使わず、`docs/knowledge/panel-layout-policy.md` のテンプレート方式（旧方式）で進める。
+- キットの既定のコマ割り方式。作品の `OPTION.md` の「強化版コマ割り」が「使用する」（既定）の範囲で使う。「使用しない」の作品・範囲では使わず、`OPTION.md` の「コマ割りテンプレート」の設定で進める。テンプレートを選んだ範囲はテンプレート方式（旧方式）、テンプレートも「使用しない」なら自由に設計する。方式の選び方は `docs/knowledge/panel-layout-policy.md`。
 - 参照データ（`templates/panel-reference/`）は、1つの作品のページを数えた統計と、その統計から乱数で作った合成の例である。実在のページやシーンの記録は含まない（作り方は `templates/panel-reference/synthetic-data.md`）。統計はその作者の癖を含む。数字を示すときは「参照元の作品では」と断る。出典と利用条件は `templates/panel-reference/LICENSE.md`。漫画一般の基準としては扱わない。
 - このSkillで設計したページは、`docs/knowledge/panel-layout-policy.md` の「独自配置」として扱う。テンプレート由来のコマ数別の採用率と反復制限は当てはめない。演出意図は、下の手順で出る根拠の表で記録する。テンプレートを使わない理由をページごとに書く必要はない。
 - 実際のコマ数と前後のページとの形の違いは、テンプレート方式のページと合わせて全ページで確かめる。
@@ -24,7 +24,7 @@ description: 強化版コマ割り。字コンテからページのコマ割り�
 python .agents/skills/manga-enhanced-panel-layout/export_kit_layout.py output/name/page-001.json --proposal 2 --canvas 1024 1536 --output output/layout/page-001-v1
 ```
 
-   `layout.json`（コマの多角形・読み順・端まで伸ばす辺・内容・根拠）、`frames.svg`（透明なコマ枠）、`reference.png`（番号付きの参照画像）、`panel-notes.md`（コマごとの内容と根拠の表）が出る。寸法は `docs/knowledge/page-layout.md` の手順で決めた枠配置寸法を渡す。`layout.json` は、コマ別に作画して後から組版する手段（NovelAI、PixAIなど）のページ構成（`input/pages/page-NN.json` の `layout`）と組版指定（`input/typeset/page-NN.json` の `layout`）にそのまま指定できる。コマごとの生成寸法は、書き出したコマの縦横比に近いものを選ぶ。ページの端に重なる辺（断ち切り）にはコマ枠の線が引かれない。NovelAIでは2ページ・7コマの制作で組版まで確認した（2026-12-02。PSDの書き出しは未確認）。PixAIでは通した確認をしていない（未検証）。組版でコマの位置や枠が合わない場合は、そのページをテンプレート方式に切り替え、理由をページ別記録に残す。
+   `layout.json`（コマの多角形・読み順・端まで伸ばす辺・内容・根拠）、`frames.svg`（透明なコマ枠）、`reference.png`（番号付きの参照画像）、`panel-notes.md`（コマごとの内容と根拠の表）が出る。寸法は `docs/knowledge/page-layout.md` の手順で決めた枠配置寸法を渡す。`layout.json` は、コマ別に作画して後から組版する手段（NovelAI、PixAIなど）のページ構成（`input/pages/page-NN.json` の `layout`）と組版指定（`input/typeset/page-NN.json` の `layout`）にそのまま指定できる。コマごとの生成寸法は、書き出したコマの縦横比に近いものを選ぶ。ページの端に重なる辺（断ち切り）にはコマ枠の線が引かれない。各環境での確認の状況は `docs/knowledge/panel-layout-policy.md` の「強化版コマ割り（既定）」にある。組版でコマの位置や枠が合わない場合は、そのページをテンプレート方式に切り替え、理由をページ別記録に残す。
 4. imagegenでのページ作画では、`reference.png` を番号付きレイアウト画像として実際に渡し、`panel-notes.md` の各コマの内容と確定セリフを番号ごとに指定する。色面と番号は説明用で、完成画像には描かせない。`panel-notes.md` の「背景の描き方」はコマごとにそのまま指示へ入れる（背景を描かないコマが、場面全体の説明に引きずられて場所つきで描かれやすい）。生成後の照合は `docs/knowledge/panel-layout-policy.md` に従い、加えて、背景の有無・枠の形（斜め）・端まで伸ばす辺・枠からのはみ出しを、採用案のとおりかコマごとに確かめる。背景を描かない指定のコマの半分以上に場所が描かれていたら、そのページは作り直しの対象にする。
 5. ページ別記録（`docs/production/PANEL-LAYOUT-POLICY.md`）には、「強化版」と記し、採用案の題と狙い、`panel-notes.md` と参照画像の相対パスを残す。
 
@@ -215,28 +215,7 @@ python .agents/skills/manga-enhanced-panel-layout/rhythm.py suggest templates/pa
 
 3案を1つのファイルにまとめる。座標は0〜1（xは左から、yは上から）。コマの番号は読む順。
 
-```json
-{"scene": "依頼された場面の要約", "depth": 3,
- "proposals": [
-  {"title": "A 読みやすさ重視",
-   "intent_ja": "この案の狙いを1〜2文で",
-   "based_on": ["p0013", "p0054"],
-   "side": "L",
-   "panels": [
-     {"index": 1, "bbox": [0.12, 0.03, 0.85, 0.28],
-      "shot": "long shot", "camera_height": "high", "characters": 2, "facing": "left", "pose": "standing",
-      "role": "establishing", "emphasis": false,
-      "tilt": "level", "placement": "center", "cropping": "none", "depth": "deep perspective",
-      "motion": "none", "effects": [], "balloon_style": ["normal"], "emotion": "calm", "intensity": 1,
-      "content": "two people in a school corridor"}
-   ],
-   "balloons": [{"panel": 1, "bbox": [0.80, 0.05, 0.12, 0.14], "kind": "balloon", "style": "normal"}],
-   "page": {"pacing": "build-up then release", "eye_path_ja": "視線の道筋を1文で"},
-   "sequence": {"opening": "new scene", "ending": "hook", "turn_hook": "reaction pending",
-                "flow_notes_ja": "前後のページとの受け渡しを1文で",
-                "next_page_first_panel_ja": "めくった先の最初のコマに置くもの"}}
- ]}
-```
+**書く前に必ず [JSONの書き方](references/json-format.md) を読む**（作品では `.agents/skills/manga-enhanced-panel-layout/references/json-format.md`）。全体の例、各欄に使える語、座標・斜めの枠・はみ出し・根拠の欄・人物・フキダシの決まりがある。読まずに書くと、語や座標の誤りで `check.py` がERRORを返す。同じ会話で既に読んでいれば、読み直さなくてよい。
 
 どの欄を書くか:
 
@@ -245,50 +224,11 @@ python .agents/skills/manga-enhanced-panel-layout/rhythm.py suggest templates/pa
 - 深さ3: さらに `page`
 - 深さ4: さらに `side` と `sequence`
 
-`index` はどの深さでも全コマに付ける（読み順とフキダシの所属に使う）。左右の指定がない1ページの依頼では `side` を省き、右ページとして左側に綴じの余白を取る。左右を区別しない形式（下の「左右を区別しないページ」）では、全ページの `side` を `"none"` にする。
+`index` はどの深さでも全コマに付ける（読み順とフキダシの所属に使う）。左右の指定がない1ページの依頼では `side` を省き、右ページとして左側に綴じの余白を取る。左右を区別しない形式（上の「左右を区別しないページ」。作品の既定）では、全ページの `side` を `"none"` にする。
 
 複数ページの依頼では、ページごとに1ファイルに分ける（`<名前>_p1.json`、`<名前>_p2.json`、`<名前>_p3.json` …）。各ファイルの `proposals` は同じ順（A、B、C）に並べ、同じ案の続きになるようにする。左右は右、左、右、左…の順で、めくりは左ページのあと。依頼が「何ページ目の最初をめくった直後にしたい」と指定していれば、そのページが右になるように1ページ目の左右を決める。
 
 案の題（`title`）は日本語でよい。
-
-語彙:
-
-- `shot`: extreme close-up / close-up / bust shot / medium shot / full shot / long shot（人物のいないコマは `characters` を0にして、物や風景までの距離を書く）
-- `camera_height`: eye level / high / low / overhead
-- `facing`: left / right / front / back / three-quarter left / three-quarter right / up / down / mixed / none
-- `pose`: standing / sitting / lying / crouching（省くと standing）
-- `role`: establishing / dialogue / reaction / action / object / scenery / transition / insert / climax
-- `tilt`: level / slight / strong
-- `placement`: center / left / right / top / bottom / fills panel / split
-- `cropping`: none / tight / extreme / breaks frame
-- `depth`: flat / foreground-background / deep perspective / layered
-- `motion`: none / left / right / up / down / toward reader / away from reader / radial
-- `effects`: focus lines / speed lines / burst background / heavy black / silhouette / tone gradient / blank background / sound effect lettering / dramatic lighting / symbolic image
-- `balloon_style`: normal / shout / thought / narration box / wavering / electronic / none
-- `emotion`: calm / tense / shock / anger / sadness / joy / fear / comic / resolve / neutral。`intensity`: 1〜3
-- 場面の種類（`--tags` 用）: conversation / monologue / confrontation / revelation / action / establishing / quiet / comedy / emotional peak / transition / explanation
-- `pacing`: slow / steady / fast / build-up then release
-- `opening`: chapter start / new scene / continues scene / payoff of previous page
-- `ending`: hook / continues / closure / cut to new scene / chapter end
-- `turn_hook`（左ページ）: question raised / reveal withheld / action mid-motion / reaction pending / none
-- `turn_payoff`（右ページ）: large reveal / answer / impact / scene change / none
-
-座標の決まり:
-
-- 斜めの枠は `poly` に頂点を並べる（`bbox` はその外接の四角形にする）。隣のコマの `poly` と斜めの辺を平行にそろえ、間を0.015〜0.02あける
-- 枠からのはみ出しは、コマの `overflow` に書く: `[{"what": "character", "part": "arm", "side": "left", "strength": "strong", "at": 0.6}]`。`what` は character / object / sound effect / effect lines、`side` はまたぐ辺（top / bottom / left / right）、`at` はその辺の上での位置（0〜1）、`strength` は slight / strong。フキダシのはみ出しは `overflow` に書かず、フキダシの `bbox` を枠の外まで伸ばせばよい（概略図では枠線の上に重ねて描かれる）
-- 根拠の欄（深さを問わず全コマに書く）: `angle_reason`（カメラの高さの理由）、`framing_reason`（距離の理由）、`background_reason`（背景を描く・省く理由）を1〜2語ずつ、`why` に「なぜこのコマをこう撮るか」を1文で書く。使う語は `templates/panel-reference/staging.md` の「Reasons recorded for each device」に出ているもの（例: 俯瞰は show who is where / show the space / show the object / weakness、背景なしは focus on expression / mood / place already shown / isolation、パーツアップは emphasis / emotion / reaction / action detail）。特に狙いのない標準の選択は neutral、place already shown と正直に書く。理由が書けない演出は外す
-- 枠線を描かないコマは `"frameless": true`。背景の描き込みは `background`（full / partial / tone or effect / none）で書く
-- コマとコマの間は0.015〜0.02あける。断ち切りにする辺は0か1まで伸ばす
-- 綴じ側に0.10〜0.13の余白を残す。右ページ（`side` R）は左側、左ページ（L）は右側が綴じ側。`side` が none のときは綴じ側がないので、左右とも同じ余白（0.06前後）にする
-- フキダシの `kind` は balloon（フキダシ）か caption_box（四角い説明枠）。`style` は normal か shout（叫び。ギザギザで描かれる）。深さ2以上では、`speaker`（そのコマの `figures` の何番目か。画面外なら off-panel、語りなら narration）と `amount`（セリフの量。short は10字まで、medium は30字まで、long はそれ以上）も書く
-- セリフや内語の文面が決まっているときは、フキダシに `text` で文面を入れる（`"text": "次はミア"`。改行したい位置は半角スペースか `\n`）。概略図には完成ページと同じ大きさの縦書きで入り、読みやすさと文字数を目で確かめられる。入りきらないフキダシは赤字と赤枠になり、`check.py` が warn を出す（フキダシを広げる、2つに分ける、文面を短くする、のどれかで直す。文面が確定済みなら文面は変えない）。文面が未定のときは `text` を省く
-- 各案に `basis_ja` を書く: この案のコマ選定の根拠を、短い文で2〜4個（どのコマを大きくしたか・なぜか、どこで背景を省いたか、参照元のどの数字に合わせたか・外したか）。ファイルの先頭には、採用した案の番号 `adopted`（1始まり）と `adopt_reason_ja`（採用の理由1〜2文）を書く。これらは概略図の4つ目の枠に文字で出る。`basis_ja` と `adopt_reason_ja` はユーザーが読む文なので、参照ライブラリのページ番号（`p0006` など）は書かない。参照した例は `based_on` に番号で残す
-- 人物を区別できるように、`figures` の1人ごとに `who` で名前を書く（`{"x": 0.3, "who": "レン", "pose": "standing"}`。名前のない人は「村人」「店員」など役柄でよい）。ファイルの先頭に `cast`（全ページで同じ順の名前の一覧）を書く。概略図では人物ごとに決まった色で描かれ、頭の上に名札が付く。色は6人まで。7人目以降は灰色になるが名札で区別できる。フキダシにも `who` で話者の名前を書くと、フキダシの線が話者の色になる。内語や語りの枠にも、誰のものかを `who` で書く
-- 魅せゴマには `"showpiece": true` と `"showpiece_ja"` を書く（上の「魅せゴマ」）。概略図では金色の内枠と「魅せゴマ」の札が付く
-- 人物の位置と姿勢は、コマの `figures` に1人ずつ書く: `{"x": 0.3, "pose": "lying", "facing": "right", "scale": "main"}`。`x` はコマの中での頭の左右位置（0が左端、1が右端）。`pose` は standing / sitting / lying / crouching / walking / running / leaning。`scale` は main / secondary / background。寝ている人と立っている人のように、姿勢の違う人物が同じコマにいるときは必ず書く
-- `figures` を省いたコマでは、`characters` の人数が `placement`（left / right / center。2人で split にすると両端）に従って並び、全員がコマの `pose` で描かれる
-- セリフの量とコマの大きさを合わせる。long のフキダシは、面積がページの8%以上あるコマに置く。小さなコマ（8%未満）のフキダシは2個まで
 
 #### 5. 確かめて、描く
 
@@ -319,6 +259,7 @@ python .agents/skills/manga-enhanced-panel-layout/render.py name_p1.json name_p2
 ### ファイル
 
 - `templates/panel-reference/layouts.json`: 参照ライブラリ（合成データ）。1行が1ページ分の骨組み。直接は読まず、`pick.py` で引く
+- `.agents/skills/manga-enhanced-panel-layout/references/json-format.md`: 提案を書くJSONの形（全体の例、語彙、座標と各欄の決まり）。手順4で読む
 - `.agents/skills/manga-enhanced-panel-layout/pick.py`: 条件に合う例を、型が重ならないように抽選する
 - `.agents/skills/manga-enhanced-panel-layout/rhythm.py`: 寄り引き・背景・俯瞰の並び方のモデル（`templates/panel-reference/rhythm.json`）。波の候補を出す、提案の平たさを測る
 - `.agents/skills/manga-enhanced-panel-layout/vectors.py`: コマを11次元のベクトルにし、8つの型に分けて、シーンの役割・位置ごとの型の配分を持つ（`templates/panel-reference/vectors.json`）。`mix` で配分を見る・提案を照らす

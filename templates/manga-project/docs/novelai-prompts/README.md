@@ -72,7 +72,7 @@ PSDは新しい版のフォルダ（例：`output/build/page-01/v002/page-01.psd
 ```powershell
 python -X utf8 .agents/skills/novelai-batch-webui/novelai_webui.py
 ```
-画面でも、生成は各コマの「保存して生成…」から**1コマずつ**行います（「生成する」を1回押すごとに1件。ページ単位・全ページのボタンは送信なしの確認だけです）。画面からの生成でも、0 Anlas・V5の利用枠の確認と確認内容の記入が必要です。画面からの有料の生成は、V5の精密参照の追加料金だけです（今回の範囲の許可と上限Anlasの入力が必要）。画面の内容と守ることは [WebUIのSKILL](../../.agents/skills/novelai-batch-webui/SKILL.md) にあります。
+画面でも、生成は各コマの「保存して生成…」から**1コマずつ**行います（「生成する」を1回押すごとに1件。ページ単位・全ページのボタンは送信なしの確認だけです）。画面からの生成でも、0 Anlas・V5の利用枠の確認と確認内容の記入が必要です。画面からの有料の生成は、V5の精密参照の追加料金だけです（今回の範囲の許可と上限Anlasの入力が必要）。各タブでできることと実行結果の整理は [画面の説明](../../.agents/skills/novelai-batch-webui/references/screens.md)、起動と守ることは [WebUIのSKILL](../../.agents/skills/novelai-batch-webui/SKILL.md) にあります。
 
 > [!TIP]
 > **手順全体や詳しい仕組みを確認したい方へ**

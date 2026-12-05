@@ -48,6 +48,8 @@ python -X utf8 -m unittest discover -s tests -p 'test_*.py'
 
 公開検査は公開対象だけを読み、作業用の絶対パス、固定フォルダ名、ローカルリンク、許可しない形式や秘密情報らしい内容を確認します。外部URLは作業パスとして扱いません。動画編集テストはffmpeg・ffprobeがある場合に実行します。
 
+公開検査は、作品のエージェントが毎回読む指示ファイルの大きさも確かめます。雛形の `templates/manga-project/AGENTS.md` は19,000バイト以下、Antigravity用の `GEMINI.md` と、そこへ展開される `AGENT-MODE.md` の合計は24,000バイト以下です。Antigravityは、ルールファイル１個につき24,000バイト（展開後）を超えた分を切り捨てます（[Rules](https://antigravity.google/docs/rules)、2026-12-06確認）。Codexは、指示ファイルの合計が既定で32 KiBまでです（[AGENTS.mdの公式説明](https://learn.chatgpt.com/docs/agent-configuration/agents-md)、同日確認）。雛形の上限を19,000バイトにしているのは、作品でプロセスチェッカーが「強く指示」を `AGENTS.md` の末尾へ追記する分（5,000バイト）を空けるためです。規則を足して上限を超える場合は、上限を上げる前に、詳しい手順を知識文書やスキルへ移せないかを確かめます。
+
 Windowsでも日本語を含む検証記録を読めるよう、Pythonの全体テストを実行する場合は `-X utf8` を付けます。
 
 コマ枠素材を変更したときだけ、キットで `python scripts/build_panel_templates.py`、`node scripts/render_panel_templates.cjs --all` の順に再生成します。後者にはNode.js・Playwrightと対応ブラウザーが必要です。生成処理は作品設定JSONを上書きしません。通常の作品制作では同梱素材を使います。

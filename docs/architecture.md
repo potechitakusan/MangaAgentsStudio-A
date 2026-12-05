@@ -10,10 +10,10 @@
 | `docs/knowledge/` 直下 | 読みやすさ等の観点別詳細、共通レビュー、PSD・設定・操作などの運用手順 | 同じ相対パスへコピー |
 | `docs/knowledge/image-generation/` | モデル・版・実行環境別の画像入力と観察、匿名化した制作根拠の要約 | 同じ相対パスへコピー。作品の原画・ログは含めない |
 | `docs/knowledge/supervision/` | 場面ごとの監修知識・出典・利用手順 | 明示リストの文書とマニフェストを同梱 |
-| `skills/` | 役割別スキルの原本 | `.agents/skills/` へコピー |
-| `skills/novelai-batch-webui/` | NovelAI制作（`.env.novelai` の変数・要求JSON・V5の精密参照の編集、生成・採用・ページのビルド・プレビュー）を人間が画面で操作するローカルWebUI。処理は作品の `novelai_batch.py`・`novelai_api.py` を呼ぶ（NovelAIはLoRAを指定できないため、LoRA適用モードは0.5.7で削除） | `.agents/skills/` へコピー。WebUI自体はPython標準ライブラリのみ |
-| `skills/pixai-batch-webui/` | PixAI一括制作（`.env.pixai` の変数・要求JSONの編集、生成・取得し直し・採用・ページのビルド・プレビュー）を人間が画面で操作するローカルWebUI。処理は作品の `pixai_batch.py`・`pixai_api.py` を呼ぶ。NovelAI用のWebUIとは独立し、互いを参照しない | `.agents/skills/` へコピー |
-| `skills/manga-enhanced-panel-layout/` | 強化版コマ割り（既定のコマ割り方式）。字コンテから3案を根拠つきで設計し、採用案をページ配置・番号付き参照画像・コマごとの内容の表へ書き出す手順とスクリプト | `.agents/skills/` へコピー。Python 3.10以上。図の描画にPillowを使う |
+| `skills/` | 役割別スキルの原本。`SKILL.md` には毎回必要な手順だけを置き、必要なときだけ読む長い説明は各スキルの `references/` に分ける | `.agents/skills/` へコピー（下位フォルダを含む `.md`・`.py`） |
+| `skills/novelai-batch-webui/` | NovelAI制作（`.env.novelai` の変数・要求JSON・V5の精密参照の編集、生成・採用・ページのビルド・プレビュー）を人間が画面で操作するローカルWebUI。処理は作品の `novelai_batch.py`・`novelai_api.py` を呼ぶ（NovelAIはLoRAを指定できないため、LoRA適用モードは0.5.7で削除）。各タブの説明と実行結果の整理は `references/screens.md` | `.agents/skills/` へコピー。WebUI自体はPython標準ライブラリのみ |
+| `skills/pixai-batch-webui/` | PixAI一括制作（`.env.pixai` の変数・要求JSONの編集、生成・取得し直し・採用・ページのビルド・プレビュー）を人間が画面で操作するローカルWebUI。処理は作品の `pixai_batch.py`・`pixai_api.py` を呼ぶ。NovelAI用のWebUIとは独立し、互いを参照しない。各タブの説明と実行結果の整理は `references/screens.md` | `.agents/skills/` へコピー |
+| `skills/manga-enhanced-panel-layout/` | 強化版コマ割り（既定のコマ割り方式）。字コンテから3案を根拠つきで設計し、採用案をページ配置・番号付き参照画像・コマごとの内容の表へ書き出す手順とスクリプト。提案を書くJSONの形は `references/json-format.md` | `.agents/skills/` へコピー。Python 3.10以上。図の描画にPillowを使う |
 | `templates/manga-project/templates/panel-reference/` | 強化版コマ割りの参照データ（1作品の統計と、その統計から作った合成の例）。出典と利用条件は同フォルダの `LICENSE.md` | 雛形から `templates/panel-reference/` へコピー |
 | `templates/manga-project/` | 作品設定・記録の雛形、コマ割りテンプレート素材（旧方式。OPTIONで選んだ場合に使う） | 作品ルートへコピー |
 | `templates/manga-project/docs/knowledge/novelai-composed-production.md` | NovelAIの画風選択・素材生成・組版の運用原本 | 雛形から `docs/knowledge/novelai-composed-production.md` へコピー |
@@ -65,7 +65,7 @@
 
 ## 新規作品を作る
 
-`manga-supervision` は版0.3.2では既存のギャグと、追加15テーマの試行版を扱い、字コンテの相談と画像レビューに使います。手順はスキル、知識は `docs/knowledge/supervision/` のテーマ別文書、追加15テーマの出典は同フォルダの `sources.md` に置きます。メインエージェントが採否を統合し、独立したエージェントの常時起動は要求しません。
+`manga-supervision` は既存のギャグと、追加15テーマの試行版を扱い、字コンテの相談と画像レビューに使います。手順はスキル、知識は `docs/knowledge/supervision/` のテーマ別文書、追加15テーマの出典は同フォルダの `sources.md` に置きます。メインエージェントが採否を統合し、独立したエージェントの常時起動は要求しません。
 
 汎用知識は用途の同じ既存文書へ統合し、通常のknowledgeとして配布します。[共通知識と利用Skillの対応](knowledge/review-workflow.md#common-knowledge)を入口に、用途とレビュー観点に沿って分類・統合します。監修知識だけは `docs/knowledge/supervision/distribution.json` の明示リストで制御し、通常のコピーから `supervision/` を除いて一度だけ組み込みます。監修文書を追加・変更する場合はリスト、許可するパス、`.gitignore` をそろえます。配布・公開テストは修正のたびに行わず、ユーザーからCommit前のチェックを依頼されたときに、[公開手順](publication.md)に従って実施対象と範囲を確認してから実行します。
 
@@ -78,7 +78,7 @@
 .\scripts\New-MangaProject.ps1 -ProjectName '別作品' -DestinationParent '..'
 ```
 
-キットはCodex（内蔵の画像生成あり）での利用を主とする。`-AgentMode Claude` を指定した場合だけ、`agent-modes/claude/` の２ファイルを作品ルートへ追加し、`project.json` の `agentMode` に記録する。`AGENTS.md`・`OPTION.md`・共通知識の本体は書き換えず、Codex前提の箇所（imagegen、呼称、`wait_agent` 等）は `AGENT-MODE.md` で読み替える。既定（`Codex`）では両ファイルを作らない。共通知識のClaude用の複製や、Claude Codeの権限設定の自動作成は行わない。範囲の整理は公開対象外の作業記録に置く。
+キットはCodex（内蔵の画像生成あり）での利用を主とする。`-AgentMode Claude` を指定した場合だけ、`agent-modes/claude/` の２ファイルを作品ルートへ追加し、`project.json` の `agentMode` に記録する。`AGENTS.md`・`OPTION.md`・共通知識の本体は書き換えず、Codex前提の箇所（imagegen、呼称 等）は `AGENT-MODE.md` で読み替える。既定（`Codex`）では両ファイルを作らない。共通知識のClaude用の複製や、Claude Codeの権限設定の自動作成は行わない。範囲の整理は公開対象外の作業記録に置く。
 
 `Antigravity` を明示した場合も同様に、`agent-modes/antigravity/` の `GEMINI.md` と `AGENT-MODE.md` だけを作品ルートへ追加し、`project.json` と配布スナップショットに記録する。PowerShell版・Linux用Python版の両方で対応する。`GEMINI.md` は共通の `AGENTS.md` を正本として参照し、`@[label](path)` で読み替えを展開する。スキルの配布先は既存の `.agents/skills/` を維持し、共通知識・スキル本文を別に複製しない。Codexの既定値・imagegenの制作手順・Claudeモードの分岐は維持する。Antigravity用の認証情報・権限設定・ユーザー全体のルールは配布しない。仕様の出典・確認日と実機未検証の範囲は専用の読み替えに置く。
 

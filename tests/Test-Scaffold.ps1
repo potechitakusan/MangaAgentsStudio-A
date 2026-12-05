@@ -40,6 +40,12 @@ foreach ($webuiFile in @('novelai-batch-webui/SKILL.md', 'novelai-batch-webui/no
     Check ((Test-Path -LiteralPath $webuiCopy -PathType Leaf) -and
            (Get-FileHash -LiteralPath $webuiCopy).Hash -eq (Get-FileHash -LiteralPath $webuiSource).Hash) ('WebUIの配布内容が原本と一致する: ' + $webuiFile)
 }
+foreach ($referenceFile in @('manga-enhanced-panel-layout/references/json-format.md', 'novelai-batch-webui/references/screens.md', 'pixai-batch-webui/references/screens.md')) {
+    $referenceCopy = Join-Path $projectRoot ('.agents/skills/' + $referenceFile)
+    $referenceSource = Join-Path $root ('skills/' + $referenceFile)
+    Check ((Test-Path -LiteralPath $referenceCopy -PathType Leaf) -and
+           (Get-FileHash -LiteralPath $referenceCopy).Hash -eq (Get-FileHash -LiteralPath $referenceSource).Hash) ('スキルから分けた資料の配布内容が原本と一致する: ' + $referenceFile)
+}
 $missingPixaiFiles = @(@('.env.example', '.env.novelai.example', '.env.pixai.example', 'scripts/pixai_api.py', 'scripts/pixai_batch.py', 'scripts/pixai_compose.py', 'scripts/pixai_models.py', 'scripts/pixai_mask.py', 'scripts/pixai_edit.py', 'config/pixai-models.json') |
     Where-Object { -not (Test-Path -LiteralPath (Join-Path $projectRoot $_) -PathType Leaf) })
 Check ($missingPixaiFiles.Count -eq 0) '設定ファイルの３つの見本とPixAIのスクリプトが配布される'

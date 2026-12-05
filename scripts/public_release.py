@@ -21,6 +21,14 @@ NOVELAI_RESOURCE_ROOT = 'resources/novelai-style-samples'
 PIXAI_RESOURCE_ROOT = 'resources/pixai-model-samples'
 TEMPLATE_REQUIREMENTS = 'templates/manga-project/scripts/requirements-composition.txt'
 TEMPLATE_SAMPLE_ENV = 'templates/manga-project/Sample.env.txt'
+# 作品のエージェントが毎回読む指示の量。Antigravityはルールファイル１個につき24,000バイト
+# （@[label](path) の展開後）を超えた分を切り捨てる。雛形のAGENTS.mdは、作品で「強く指示」を
+# 追記する分を空けておく。出典と確認日は docs/publication.md。
+RULE_FILE_LIMIT_BYTES = 24000
+TEMPLATE_AGENTS = 'templates/manga-project/AGENTS.md'
+TEMPLATE_AGENTS_MAX_BYTES = 19000
+ANTIGRAVITY_RULE_FILES = ('templates/manga-project/agent-modes/antigravity/GEMINI.md',
+                          'templates/manga-project/agent-modes/antigravity/AGENT-MODE.md')
 PNG_SIGNATURE = b'\x89PNG\r\n\x1a\n'
 PNG_IMAGE_CHUNKS = {b'IHDR', b'PLTE', b'IDAT', b'IEND', b'tRNS'}
 JPEG_JFIF_SEGMENT = b'\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00'
@@ -276,11 +284,28 @@ def distributed_target(root, target):
     return target
 
 
+def instruction_size_errors(root):
+    """毎回読まれる指示ファイルが、読み込み上限に収まるかを確かめる。"""
+    errors = []
+    agents = root / TEMPLATE_AGENTS
+    if agents.is_file():
+        size = len(agents.read_bytes())
+        if size > TEMPLATE_AGENTS_MAX_BYTES:
+            errors.append(f'雛形のAGENTS.mdが大きすぎます（{size}バイト。上限{TEMPLATE_AGENTS_MAX_BYTES}バイト）: {TEMPLATE_AGENTS}')
+    paths = [root / name for name in ANTIGRAVITY_RULE_FILES]
+    if all(path.is_file() for path in paths):
+        size = sum(len(path.read_bytes()) for path in paths)
+        if size > RULE_FILE_LIMIT_BYTES:
+            errors.append('Antigravity用のGEMINI.mdと、そこへ展開されるAGENT-MODE.mdの合計が大きすぎます'
+                          f'（{size}バイト。上限{RULE_FILE_LIMIT_BYTES}バイト）')
+    return errors
+
+
 def check(root=ROOT):
     root = Path(root).resolve()
     files = public_files(root)
     included = set(files)
-    errors, local_links = [], 0
+    errors, local_links = instruction_size_errors(root), 0
     for path in files:
         relative = path.relative_to(root).as_posix()
         if path.suffix == '.png':

@@ -89,7 +89,7 @@ python -X utf8 scripts/pixai_batch.py build --page 1                  # PSDも�
 python -X utf8 .agents/skills/pixai-batch-webui/pixai_webui.py
 ```
 
-表示された `http://127.0.0.1:8775/?token=…` をブラウザーで開きます（AIエージェントはブラウザーを操作しないため、URLを案内するだけです）。終了は Ctrl+C。詳しくは `.agents/skills/pixai-batch-webui/SKILL.md`。
+表示された `http://127.0.0.1:8775/?token=…` をブラウザーで開きます（AIエージェントはブラウザーを操作しないため、URLを案内するだけです）。終了は Ctrl+C。各タブでできることと実行結果の整理は [画面の説明](../../.agents/skills/pixai-batch-webui/references/screens.md)、起動と守ることは [WebUIのSKILL](../../.agents/skills/pixai-batch-webui/SKILL.md) にあります。
 
 ---
 

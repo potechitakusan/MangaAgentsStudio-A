@@ -5,32 +5,13 @@ description: 漫画の場面で狙う笑い・魅力・感情・関係・展開�
 
 # 漫画の監修
 
-版0.3.2では既存のギャグと、下表の追加15テーマの試行版を扱う。メインエージェントが制作判断と採否を統合し、別エージェントの起動を必須にしない。
+既存のギャグと、試行版の15テーマを扱う。テーマの一覧と選び方は `docs/knowledge/supervision/routing.md`。メインエージェントが制作判断と採否を統合し、別エージェントの起動を必須にしない。
 
 ## 対象と参照先
 
 対象の場面・版、字コンテ相談か画像レビューか、中心にする効果、保ちたい人物像・感情・設定・制作条件を確認する。既存の企画から分かることは読み取り、不足が提案を左右するときだけ確認する。
 
-作品ルートを基準に `docs/knowledge/supervision/routing.md` を読み、選んだテーマの本文だけを使う。
-
-| 必要な監修 | 参照先 |
-| --- | --- |
-| 笑いの前提・ずれ・証拠 | `docs/knowledge/supervision/gag/README.md` |
-| 指摘する・黙る・受け流す等の反応 | `docs/knowledge/supervision/tsukkomi/README.md` |
-| 所作・視線・距離から相手を意識する瞬間 | `docs/knowledge/supervision/allure/README.md` |
-| 実力・判断・覚悟と格の違い | `docs/knowledge/supervision/stature/README.md` |
-| 異変への予感・脅威・恐怖 | `docs/knowledge/supervision/horror/README.md` |
-| 怒りの争点・口論・決裂 | `docs/knowledge/supervision/conflict/README.md` |
-| 不在・悲しみ・喪失後の余韻 | `docs/knowledge/supervision/grief/README.md` |
-| 好意の主体・照れ・関係の一歩 | `docs/knowledge/supervision/romance/README.md` |
-| 任せる範囲・親密さ・信頼 | `docs/knowledge/supervision/trust/README.md` |
-| 受け取りの差・気まずさ・すれ違い | `docs/knowledge/supervision/awkwardness/README.md` |
-| 失うもの・残る機会・切迫した選択 | `docs/knowledge/supervision/urgency/README.md` |
-| 解釈の更新・発覚・種明かし | `docs/knowledge/supervision/revelation/README.md` |
-| 局面の変化・逆転・解放 | `docs/knowledge/supervision/payoff/README.md` |
-| 人物固有の可愛げ・愛着 | `docs/knowledge/supervision/endearment/README.md` |
-| 目的・情報・一手への応答 | `docs/knowledge/supervision/bargaining/README.md` |
-| 謝罪・選ぶ距離・和解・救い | `docs/knowledge/supervision/reconciliation/README.md` |
+作品ルートを基準に `docs/knowledge/supervision/routing.md` を読み、場面で必要なことに合うテーマを表から選ぶ。選んだテーマの本文（`docs/knowledge/supervision/<テーマ>/README.md`）だけを使う。
 
 共通の因果・人物・読順・終幕は `docs/knowledge/review-workflow.md` の「共通知識の参照先」へ戻す。出典の主張と応用の範囲を確かめる場合は `docs/knowledge/supervision/sources.md` を使う。
 
