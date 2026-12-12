@@ -32,6 +32,8 @@ NO_LINE_START = set('、。，．,.」』）)】〕］}〉》ーぁぃぅぇぉ�
 TCY = re.compile(r'[0-9]{1,2}|[!?！？]{2}')
 KIND_WITH_TAIL = {'speech', 'whisper', 'shout'}
 KINDS = KIND_WITH_TAIL | {'flash', 'narration', 'monologue'}
+SHAPES = ('ellipse', 'rounded')
+SUPERELLIPSE_POWER = 3.4
 LEVELS = ('error', 'warning', 'info')
 
 
@@ -147,6 +149,16 @@ def ellipse_points(cx, cy, rx, ry, n=72):
     return [(cx + rx * math.cos(2 * math.pi * k / n), cy + ry * math.sin(2 * math.pi * k / n)) for k in range(n)]
 
 
+def superellipse_points(cx, cy, rx, ry, power=SUPERELLIPSE_POWER, n=72):
+    pts = []
+    for k in range(n):
+        t = 2 * math.pi * k / n
+        ct, st = math.cos(t), math.sin(t)
+        pts.append((cx + rx * math.copysign(abs(ct) ** (2 / power), ct),
+                    cy + ry * math.copysign(abs(st) ** (2 / power), st)))
+    return pts
+
+
 def point_in_polygon(x, y, poly) -> bool:
     inside, j = False, len(poly) - 1
     for i in range(len(poly)):
@@ -189,6 +201,7 @@ class Balloon:
                          if k.get('panel') is None or str(k.get('panel')) == str(entry.get('panel'))]
         self.id = str(entry.get('id') or '')
         self.kind = entry.get('kind', 'speech')
+        self.shape = entry.get('shape', 'ellipse')
         self.text = entry.get('text', '')
         self.size = float(entry.get('size') or defaults['size'])
         self.direction = entry.get('direction', 'vertical')
@@ -204,6 +217,11 @@ class Balloon:
         elif self.kind == 'monologue':
             self.rx, self.ry = m['width'] / 2 + self.size * 0.3, m['height'] / 2 + self.size * 0.3
             self.outline = [(cx - self.rx, cy - self.ry), (cx + self.rx, cy - self.ry), (cx + self.rx, cy + self.ry), (cx - self.rx, cy + self.ry)]
+        elif self.shape == 'rounded' and self.kind in ('speech', 'whisper'):
+            # 文字の四隅＋余白がスーパー楕円の内側に収まる半径（1/a^p+1/b^p < 1）。横の膨らみを抑える。
+            a, b = 1.25, 1.23
+            self.rx, self.ry = (m['width'] / 2 + pad * 0.55) * a, (m['height'] / 2 + pad * 0.55) * b
+            self.outline = superellipse_points(cx, cy, self.rx, self.ry)
         else:
             # 文字の四隅が楕円の内側に収まる半径（1/a²+1/b²≒1）。縦長の文字でも楕円を細長くしすぎない。
             a, b = 1.55, 1.3
@@ -212,6 +230,15 @@ class Balloon:
             self.outline = ellipse_points(cx, cy, self.rx * spike, self.ry * spike)
         self.text_box = (cx - m['width'] / 2, cy - m['height'] / 2, cx + m['width'] / 2, cy + m['height'] / 2)
         self.tail = self._tail(entry)
+
+    def _ring_point(self, ang: float, scale: float = 1.0) -> tuple[float, float]:
+        ct, st = math.cos(ang), math.sin(ang)
+        if self.shape == 'rounded' and self.kind in ('speech', 'whisper'):
+            return (
+                self.cx + self.rx * scale * math.copysign(abs(ct) ** (2 / SUPERELLIPSE_POWER), ct),
+                self.cy + self.ry * scale * math.copysign(abs(st) ** (2 / SUPERELLIPSE_POWER), st),
+            )
+        return (self.cx + self.rx * scale * ct, self.cy + self.ry * scale * st)
 
     def _tail(self, entry):
         target = entry.get('tail')
@@ -223,7 +250,7 @@ class Balloon:
         if dist < 1:
             return None
         ang = math.atan2(dy / self.ry, dx / self.rx)  # 楕円のパラメーター角
-        edge = (self.cx + self.rx * math.cos(ang), self.cy + self.ry * math.sin(ang))
+        edge = self._ring_point(ang, 1.0)
         edge_dist = math.hypot(edge[0] - self.cx, edge[1] - self.cy)
         remain = max(0.0, dist - edge_dist)
         if entry.get('tail_exact'):
@@ -242,7 +269,7 @@ class Balloon:
                     length = min(length, max(self.size * 0.5, enter - self.size * 0.3))
         tip = (edge[0] + ux * length, edge[1] + uy * length)
         spread = min(0.32, (self.size * 0.55) / max(1.0, min(self.rx, self.ry)))
-        base = [(self.cx + self.rx * 0.8 * math.cos(ang + s), self.cy + self.ry * 0.8 * math.sin(ang + s)) for s in (-spread, spread)]
+        base = [self._ring_point(ang + s, 0.8) for s in (-spread, spread)]
         return dict(tip=tip, base=base, target=(tx, ty), edge=edge)
 
     def shape_points(self):
@@ -298,17 +325,9 @@ def outline_mask(mask: Image.Image, width: int) -> Image.Image:
     return ImageChops.subtract(grown, mask)
 
 
-def draw_balloon(shapes: Image.Image, b: Balloon, stroke: int):
-    kind = b.kind
-    if kind == 'monologue':
-        return
-    margin = int(stroke * 4 + b.size * 2)
-    x0, y0, x1, y1 = [int(v) for v in b.bbox()]
-    ox, oy = x0 - margin, y0 - margin
-    w, h = x1 - x0 + margin * 2, y1 - y0 + margin * 2
-    mask = Image.new('L', (w, h), 0)
-    d = ImageDraw.Draw(mask)
+def _draw_balloon_mask(d: ImageDraw.ImageDraw, b: Balloon, ox: int, oy: int):
     local = lambda pts: [(x - ox, y - oy) for x, y in pts]
+    kind = b.kind
     if kind == 'narration':
         d.rectangle((b.cx - b.rx - ox, b.cy - b.ry - oy, b.cx + b.rx - ox, b.cy + b.ry - oy), fill=255)
     elif kind == 'shout':
@@ -319,15 +338,35 @@ def draw_balloon(shapes: Image.Image, b: Balloon, stroke: int):
             r = 1.2 if k % 2 == 0 else 0.98
             pts.append((b.cx + b.rx * r * math.cos(t), b.cy + b.ry * r * math.sin(t)))
         d.polygon(local(pts), fill=255)
+    elif b.shape == 'rounded' and kind in ('speech', 'whisper'):
+        d.polygon(local(b.outline), fill=255)
     else:
         d.ellipse((b.cx - b.rx - ox, b.cy - b.ry - oy, b.cx + b.rx - ox, b.cy + b.ry - oy), fill=255)
     if b.tail:
         d.polygon(local([b.tail['base'][0], b.tail['tip'], b.tail['base'][1]]), fill=255)
+
+
+def _render_balloon_members(shapes: Image.Image, members: list[Balloon], stroke: int):
+    kind = members[0].kind
+    max_size = max(b.size for b in members)
+    margin = int(stroke * 4 + max_size * 2)
+    bboxes = [b.bbox() for b in members]
+    x0 = int(min(bb[0] for bb in bboxes))
+    y0 = int(min(bb[1] for bb in bboxes))
+    x1 = int(max(bb[2] for bb in bboxes))
+    y1 = int(max(bb[3] for bb in bboxes))
+    ox, oy = x0 - margin, y0 - margin
+    w, h = x1 - x0 + margin * 2, y1 - y0 + margin * 2
+    mask = Image.new('L', (w, h), 0)
+    d = ImageDraw.Draw(mask)
+    for b in members:
+        _draw_balloon_mask(d, b, ox, oy)
     layer = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     white = Image.new('RGBA', (w, h), (255, 255, 255, 255))
     layer.paste(white, (0, 0), mask)
     if kind == 'flash':
         # ウニフラ：白地の周囲に放射状の線。線は輪郭の外側へ伸ばす。
+        b = members[0]
         ld = ImageDraw.Draw(layer)
         n = max(40, int((b.rx + b.ry) / 3))
         for k in range(n):
@@ -342,12 +381,108 @@ def draw_balloon(shapes: Image.Image, b: Balloon, stroke: int):
         if kind == 'whisper':  # 破線の輪郭
             dash = Image.new('L', (w, h), 0)
             dd = ImageDraw.Draw(dash)
-            step = max(6, int(b.size * 0.5))
+            step = max(6, int(max_size * 0.5))
             for k in range(0, w + h, step * 2):
                 dd.line([(k, 0), (k - h, h)], fill=255, width=step)
             ring = ImageChops.multiply(ring, dash)
         layer.paste(Image.new('RGBA', (w, h), INK), (0, 0), ring)
     shapes.alpha_composite(layer, (ox, oy))
+
+
+def draw_balloon(shapes: Image.Image, b: Balloon, stroke: int):
+    if b.kind == 'monologue':
+        return
+    _render_balloon_members(shapes, [b], stroke)
+
+
+def draw_balloon_group(shapes: Image.Image, members: list[Balloon], stroke: int):
+    active = [m for m in members if m.kind != 'monologue']
+    if active:
+        _render_balloon_members(shapes, active, stroke)
+
+
+def draw_balloons(shapes: Image.Image, balloons: list[Balloon], stroke: int):
+    grouped: dict[tuple[str, str, str], list[Balloon]] = {}
+    for b in balloons:
+        grp = b.entry.get('group')
+        if grp and b.kind in ('speech', 'whisper'):
+            key = (str(grp), str(b.entry.get('panel')), b.kind)
+            grouped.setdefault(key, []).append(b)
+    drawn: set[int] = set()
+    for b in balloons:
+        if id(b) in drawn:
+            continue
+        grp = b.entry.get('group')
+        if grp and b.kind in ('speech', 'whisper'):
+            key = (str(grp), str(b.entry.get('panel')), b.kind)
+            members = grouped[key]
+            if len(members) >= 2:
+                draw_balloon_group(shapes, members, stroke)
+                drawn.update(id(m) for m in members)
+                continue
+        draw_balloon(shapes, b, stroke)
+        drawn.add(id(b))
+
+
+class SfxItem:
+    """軽量オノマトペ（描き文字）の寸法・外接矩形を計算する。"""
+
+    def __init__(self, entry: dict, defaults: dict):
+        self.entry = entry
+        self.id = str(entry.get('id') or '')
+        self.text = entry.get('text', '')
+        self.size = float(entry.get('size') or defaults['size'] * 1.15)
+        self.direction = entry.get('direction', 'vertical')
+        self.rotation = float(entry.get('rotation', 0))
+        self.spacing = float(entry.get('spacing', 1.12))
+        self.color = entry.get('color', INK)
+        halo_val = entry.get('halo')
+        self.halo = int(max(3, round(self.size * 0.16)) if halo_val is None else halo_val)
+        self.allow_overlap = bool(entry.get('allow_overlap', False))
+        cx, cy = map(float, entry['center'])
+        self.cx, self.cy = cx, cy
+        self.columns, _ = wrap(self.text, None)
+        m = text_metrics(self.columns, self.size, self.direction)
+        longest = max([len(c) for c in self.columns] or [1])
+        char_pitch = m['char_pitch'] * self.spacing
+        m['char_pitch'] = char_pitch
+        if self.direction == 'horizontal':
+            m['width'] = max(self.size, (longest - 1) * char_pitch + self.size)
+        else:
+            m['height'] = max(self.size, (longest - 1) * char_pitch + self.size)
+        self.metrics = m
+
+    def corners(self) -> list[tuple[float, float]]:
+        hw = self.metrics['width'] / 2 + self.halo
+        hh = self.metrics['height'] / 2 + self.halo
+        rad = math.radians(-self.rotation)
+        cs, sn = math.cos(rad), math.sin(rad)
+        return [
+            (self.cx + dx * cs - dy * sn, self.cy + dx * sn + dy * cs)
+            for dx, dy in ((-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh))
+        ]
+
+    def bbox(self) -> tuple[float, float, float, float]:
+        pts = self.corners()
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        return (min(xs), min(ys), max(xs), max(ys))
+
+
+def draw_sfx(layer: Image.Image, fonts: Fonts, sfx: SfxItem):
+    """軽量オノマトペ（描き文字）を透明レイヤーへ白フチ・回転付きで描く。"""
+    pad = int(math.ceil(sfx.size * 1.5 + sfx.halo * 2))
+    cw = int(math.ceil(sfx.metrics['width'])) + pad * 2
+    ch = int(math.ceil(sfx.metrics['height'])) + pad * 2
+    canvas = Image.new('RGBA', (cw, ch), (0, 0, 0, 0))
+    bx0 = (cw - sfx.metrics['width']) / 2
+    by0 = (ch - sfx.metrics['height']) / 2
+    box = (bx0, by0, bx0 + sfx.metrics['width'], by0 + sfx.metrics['height'])
+    draw_text_block(canvas, fonts, sfx.columns, box, sfx.size, sfx.metrics,
+                    sfx.direction, sfx.color, bold=True, halo=sfx.halo)
+    if sfx.rotation:
+        canvas = canvas.rotate(sfx.rotation, resample=Image.Resampling.BICUBIC, expand=True)
+    layer.alpha_composite(canvas, (int(round(sfx.cx - canvas.width / 2)), int(round(sfx.cy - canvas.height / 2))))
 
 
 def draw_insert(layer, fonts, ins: dict, default_size: float, problems: list):
@@ -425,7 +560,8 @@ def find_panel(page, ref):
     return None
 
 
-def check(spec: dict, page: dict, balloons: list[Balloon], fonts: Fonts | None) -> list[dict]:
+def check(spec: dict, page: dict, balloons: list[Balloon], fonts: Fonts | None,
+          sfx_items: list[SfxItem] | None = None) -> list[dict]:
     out = []
     checks = spec.get('checks', {})
     display_width = float(checks.get('display_width', 720))
@@ -433,6 +569,11 @@ def check(spec: dict, page: dict, balloons: list[Balloon], fonts: Fonts | None) 
     max_column = int(checks.get('max_column_cells', 12))
     keep_out = spec.get('keep_out', [])
     no_keep_out = {str(k): v for k, v in spec.get('no_keep_out', {}).items()}
+    if sfx_items is None:
+        text_cfg = spec.get('text', {})
+        default_size = float(text_cfg.get('size') or round(page['size'][0] * 0.028))
+        sfx_defaults = dict(size=default_size, max_chars=text_cfg.get('max_chars', 10))
+        sfx_items = [SfxItem(e, sfx_defaults) for e in spec.get('sfx', [])]
     groups: dict[str, list[Balloon]] = {}
     seen_ids = set()
     for b in balloons:
@@ -443,6 +584,8 @@ def check(spec: dict, page: dict, balloons: list[Balloon], fonts: Fonts | None) 
         panel = find_panel(page, b.entry.get('panel'))
         if b.kind not in KINDS:
             out.append(issue('error', 'KIND', b.id, f'未対応のkind: {b.kind}'))
+        if b.shape not in SHAPES:
+            out.append(issue('error', 'SHAPE', b.id, f'未対応のshape: {b.shape}'))
         if page['panels'] and panel is None:
             out.append(issue('error', 'PANEL', b.id, 'panelが存在しない。読み順の番号またはコマidを指定する'))
         if '。' in b.text or '．' in b.text:
@@ -510,15 +653,71 @@ def check(spec: dict, page: dict, balloons: list[Balloon], fonts: Fonts | None) 
         if ref not in no_keep_out and not any(str(k.get('panel')) == ref for k in keep_out) and ref != 'None':
             out.append(issue('warning', 'KEEP_OUT_MISSING', f'panel {ref}',
                              '顔・手・重要な小物の範囲が未指定。画像を見て keep_out を書くか、該当なしなら no_keep_out に理由を書く'))
+    # コマ間のフキダシ近接。
+    if page['panels']:
+        panel_balloons = []
+        for b in balloons:
+            panel = find_panel(page, b.entry.get('panel'))
+            if panel is not None:
+                panel_balloons.append((panel['order'], b))
+        for oa, a in panel_balloons:
+            for oc, c in panel_balloons:
+                if oa < oc:
+                    if a.entry.get('group') and a.entry.get('group') == c.entry.get('group'):
+                        continue
+                    ab, cb = a.bbox(), c.bbox()
+                    gap = math.hypot(max(0.0, max(ab[0] - cb[2], cb[0] - ab[2])),
+                                     max(0.0, max(ab[1] - cb[3], cb[1] - ab[3])))
+                    if gap < min(a.size, c.size) * 0.75:
+                        out.append(issue('warning', 'CROSS_PANEL_NEAR', c.id,
+                                         f'前のコマの{a.id}と近接（距離{gap:.0f}px）しており、コマをまたいで読む順を迷いやすい'))
+    # ページ全体の文字・フキダシ過密。
+    if balloons:
+        max_page_chars = int(checks.get('max_page_chars', 180))
+        max_balloon_area_ratio = float(checks.get('max_balloon_area_ratio', 0.32))
+        total_page_chars = sum(count_chars(b.text) for b in balloons)
+        page_area = page['size'][0] * page['size'][1]
+        balloon_area = sum(max(0.0, bb[2] - bb[0]) * max(0.0, bb[3] - bb[1]) for bb in (b.bbox() for b in balloons))
+        area_ratio = balloon_area / page_area
+        if total_page_chars > max_page_chars or area_ratio > max_balloon_area_ratio:
+            out.append(issue('warning', 'PAGE_TEXT_DENSE', 'page',
+                             f'ページの文字量（{total_page_chars}字・吹き出し面積比{area_ratio:.0%}）が多い。セリフの圧縮や分割を検討する'))
+    # 軽量オノマトペ（描き文字 sfx）の点検。
+    seen_sfx_ids = set()
+    for s in sfx_items:
+        if not s.id or s.id in seen_sfx_ids:
+            out.append(issue('error', 'SFX_ID', s.id, '効果音のidが空または重複'))
+        seen_sfx_ids.add(s.id)
+        panel = find_panel(page, s.entry.get('panel'))
+        if s.entry.get('panel') is not None and page['panels'] and panel is None:
+            out.append(issue('error', 'PANEL', s.id, 'panelが存在しない。読み順の番号またはコマidを指定する'))
+        if '。' in s.text or '．' in s.text:
+            out.append(issue('error', 'PUNCT_PERIOD', s.id, '効果音に「。」を使わない'))
+        if fonts:
+            missing = sorted({ch for ch in s.text if ch not in '\n' and fonts.missing(ch)})
+            if missing:
+                out.append(issue('error', 'MISSING_GLYPH', s.id, 'フォントにない字: ' + ''.join(missing)))
+        if not s.allow_overlap:
+            for k in keep_out:
+                if s.entry.get('panel') is None or str(k.get('panel')) == str(s.entry.get('panel')) or k.get('panel') is None:
+                    label = k.get('label', '文字を置かない範囲')
+                    if shape_overlaps_rect(s.corners(), k['box']):
+                        out.append(issue('warning', 'SFX_KEEP_OUT', s.id, f'効果音が「{label}」に重なる'))
     return out
 
 
-def mark_image(image: Image.Image, spec: dict, page: dict, balloons: list[Balloon], fonts: Fonts) -> Image.Image:
+def mark_image(image: Image.Image, spec: dict, page: dict, balloons: list[Balloon], fonts: Fonts,
+               sfx_items: list[SfxItem] | None = None) -> Image.Image:
     """確認用：文字を置かない範囲・コマ番号・吹き出しの順番を重ねる。掲載には使わない。"""
     marked = image.convert('RGBA').copy()
     md = ImageDraw.Draw(marked)
     width = marked.size[0]
     label_font = fonts.get(max(14, width * 0.018), True)
+    if sfx_items is None and spec.get('sfx'):
+        text_cfg = spec.get('text', {})
+        default_size = float(text_cfg.get('size') or round(page['size'][0] * 0.028))
+        sfx_defaults = dict(size=default_size, max_chars=text_cfg.get('max_chars', 10))
+        sfx_items = [SfxItem(e, sfx_defaults) for e in spec.get('sfx', [])]
     for k in spec.get('keep_out', []):
         md.rectangle(k['box'], outline='#e0245e', width=3)
         md.text((k['box'][0] + 4, k['box'][1] + 2), k.get('label', ''), font=fonts.get(max(12, width * 0.012)), fill='#e0245e')
@@ -529,6 +728,10 @@ def mark_image(image: Image.Image, spec: dict, page: dict, balloons: list[Balloo
         md.text((b.bbox()[2], b.bbox()[1]), str(b.entry.get('order', '?')), font=label_font, fill='#2e7d32', anchor='la')
         if b.tail:
             md.line([b.tail['tip'], b.tail['target']], fill='#2e7d32', width=2)
+    for sfx in (sfx_items or []):
+        sb = sfx.bbox()
+        md.rectangle(sb, outline='#ad1457', width=2)
+        md.text((sb[0] + 4, sb[1] + 2), sfx.id or 'sfx', font=fonts.get(max(12, width * 0.012), True), fill='#ad1457')
     return marked
 
 
@@ -589,7 +792,8 @@ def render(spec: dict, root: Path, out_dir: Path, background: str | None, draw_f
     size = page['size']
     defaults = dict(size=float(text_cfg.get('size') or round(size[0] * 0.028)), max_chars=text_cfg.get('max_chars', 10))
     balloons = [Balloon(e, defaults, spec.get('keep_out', [])) for e in spec.get('balloons', [])]
-    problems = check(spec, page, balloons, fonts)
+    sfx_items = [SfxItem(e, defaults) for e in spec.get('sfx', [])]
+    problems = check(spec, page, balloons, fonts, sfx_items)
     stroke = max(2, int(round(page['stroke'] * 0.4)))
 
     frames = Image.new('RGBA', size, (0, 0, 0, 0))
@@ -611,10 +815,13 @@ def render(spec: dict, root: Path, out_dir: Path, background: str | None, draw_f
     inserts = Image.new('RGBA', size, (0, 0, 0, 0))
     for ins in spec.get('inserts', []):
         draw_insert(inserts, fonts, ins, defaults['size'], problems)
+    sfx_layer = Image.new('RGBA', size, (0, 0, 0, 0))
+    for sfx in sfx_items:
+        draw_sfx(sfx_layer, fonts, sfx)
     shapes = Image.new('RGBA', size, (0, 0, 0, 0))
     text = Image.new('RGBA', size, (0, 0, 0, 0))
+    draw_balloons(shapes, balloons, stroke)
     for b in balloons:
-        draw_balloon(shapes, b, stroke)
         bold = b.kind in ('shout', 'flash')
         halo = max(2, int(b.size * 0.12)) if b.kind == 'monologue' else 0
         draw_text_block(text, fonts, b.columns, b.text_box, b.size, b.metrics, b.direction,
@@ -628,18 +835,20 @@ def render(spec: dict, root: Path, out_dir: Path, background: str | None, draw_f
     else:
         base = Image.new('RGBA', size, 'white')
     preview = base.copy()
-    for layer in (inserts, frames, shapes, text):
+    for layer in (inserts, frames, sfx_layer, shapes, text):
         preview.alpha_composite(layer)
 
-    marked = mark_image(preview, spec, page, balloons, fonts)
+    marked = mark_image(preview, spec, page, balloons, fonts, sfx_items)
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    files = {'frames': 'frames.png', 'inserts': 'inserts.png', 'balloons': 'balloons.png', 'text': 'text.png',
+    files = {'frames': 'frames.png', 'inserts': 'inserts.png', 'sfx': 'sfx.png', 'balloons': 'balloons.png', 'text': 'text.png',
              'preview': 'preview.png', 'display': 'preview-display.png', 'check_overlay': 'check-overlay.png'}
     if draw_frames and page['panels']:
         frames.save(out_dir / files['frames'])
     if spec.get('inserts'):
         inserts.save(out_dir / files['inserts'])
+    if sfx_items:
+        sfx_layer.save(out_dir / files['sfx'])
     shapes.save(out_dir / files['balloons'])
     text.save(out_dir / files['text'])
     preview.convert('RGB').save(out_dir / files['preview'])
@@ -650,7 +859,7 @@ def render(spec: dict, root: Path, out_dir: Path, background: str | None, draw_f
 
     rel = lambda name: (out_dir / name).relative_to(root).as_posix()
     overlays = []
-    for key, label in (('inserts', '差し込み（画中の文字）'), ('frames', 'コマ枠'), ('balloons', 'フキダシ'), ('text', '文字（画像）')):
+    for key, label in (('inserts', '差し込み（画中の文字）'), ('frames', 'コマ枠'), ('sfx', '効果音（描き文字）'), ('balloons', 'フキダシ'), ('text', '文字（画像）')):
         if (out_dir / files[key]).exists():
             overlays.append(dict(name=label, source=rel(files[key]), position=[0, 0]))
     summary = {lv: sum(1 for p in problems if p['level'] == lv) for lv in LEVELS}
@@ -661,6 +870,7 @@ def render(spec: dict, root: Path, out_dir: Path, background: str | None, draw_f
         balloons=[dict(id=b.id, panel=b.entry.get('panel'), order=b.entry.get('order'), speaker=b.entry.get('speaker'),
                        kind=b.kind, text=b.text, chars=count_chars(b.text), columns=[''.join(c) for c in b.columns],
                        bbox=[round(v, 1) for v in b.bbox()], tail=bool(b.tail)) for b in balloons],
+        sfx=[dict(id=s.id, panel=s.entry.get('panel'), text=s.text, bbox=[round(v, 1) for v in s.bbox()]) for s in sfx_items],
         summary=summary,
         issues=problems,
         outputs={k: rel(v) for k, v in files.items() if (out_dir / v).exists()},

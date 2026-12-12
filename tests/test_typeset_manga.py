@@ -111,6 +111,37 @@ class CheckTests(unittest.TestCase):
         problems = run_check(spec(balloons=[balloon(), balloon(id="y", order=1, center=[600, 400]), balloon(id="z", panel=9)]))
         self.assertTrue({"PANEL", "ORDER"} <= codes(problems))
 
+    def test_rounded_shape_and_invalid_shape(self):
+        defaults = {"size": 28.0, "max_chars": 10}
+        b_rounded = tm.Balloon(balloon(shape="rounded"), defaults)
+        b_ellipse = tm.Balloon(balloon(shape="ellipse"), defaults)
+        self.assertLess(b_rounded.rx, b_ellipse.rx)
+        b_rounded3 = tm.Balloon(balloon(shape="rounded", text="あいうえおかきく\nさしすせそたちつ\nなにぬねのはひふ"), defaults)
+        x0, y0, x1, y1 = b_rounded3.text_box
+        for px, py in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+            self.assertTrue(tm.point_in_polygon(px, py, b_rounded3.outline))
+        problems = run_check(spec(balloons=[balloon(shape="rounded")]))
+        self.assertFalse([p for p in problems if p["level"] == "error"], problems)
+        invalid = run_check(spec(balloons=[balloon(shape="hexagon")]))
+        self.assertIn("SHAPE", codes(invalid))
+
+    def test_cross_panel_near(self):
+        b1 = balloon(id="p", panel=1, order=1, center=[545, 200], tail=None, no_tail_reason="試験")
+        b2 = balloon(id="q", panel=2, order=1, center=[455, 200], tail=None, no_tail_reason="試験")
+        self.assertIn("CROSS_PANEL_NEAR", codes(run_check(spec(balloons=[b1, b2]))))
+
+    def test_page_text_dense(self):
+        s = spec(checks={"max_page_chars": 20},
+                 balloons=[balloon(text="あいうえおかきくけこ\nさしすせそたちつてと\nなにぬねの")])
+        self.assertIn("PAGE_TEXT_DENSE", codes(run_check(s)))
+
+    def test_sfx_checks(self):
+        period = run_check(spec(sfx=[{"id": "s1", "panel": 1, "text": "ドン。", "center": [720, 200]}]))
+        self.assertIn("PUNCT_PERIOD", codes(period))
+        overlap = run_check(spec(keep_out=[{"panel": 1, "box": [680, 150, 760, 250], "label": "顔"}],
+                                 sfx=[{"id": "s2", "panel": 1, "text": "ドン", "center": [720, 200]}]))
+        self.assertIn("SFX_KEEP_OUT", codes(overlap))
+
 
 class RenderTests(unittest.TestCase):
     def setUp(self):
@@ -150,6 +181,51 @@ class RenderTests(unittest.TestCase):
         spec_path.write_text(json.dumps(spec()), encoding="utf-8")
         rel = lambda p: p.relative_to(ROOT).as_posix()
         self.assertEqual(tm.main(["--spec", rel(spec_path), "--output", rel(self.tmp / "out"), "--root", str(ROOT)]), 2)
+
+    def test_grouped_balloons_merge_outline(self):
+        b1 = balloon(id="g1a", panel=1, order=1, group="g1", text="こんにちは\nそうだよ",
+                     center=[740, 200], tail=None, no_tail_reason="試験")
+        b2 = balloon(id="g1b", panel=1, order=2, group="g1", text="そうだね\nなるほど",
+                     center=[650, 220], tail=None, no_tail_reason="試験")
+        s = spec(balloons=[b1, b2])
+        spec_path = self.tmp / "group_spec.json"
+        spec_path.write_text(json.dumps(s, ensure_ascii=False), encoding="utf-8")
+        rel = lambda p: p.relative_to(ROOT).as_posix()
+        out_dir = self.tmp / "out_group"
+        code = tm.main(["--spec", rel(spec_path), "--output", rel(out_dir), "--root", str(ROOT)])
+        self.assertEqual(code, 0)
+        with Image.open(out_dir / "balloons.png") as balloons_img:
+            self.assertEqual(balloons_img.getpixel((695, 210)), (255, 255, 255, 255))
+
+    def test_sfx_layer_and_overlays(self):
+        rel = lambda p: p.relative_to(ROOT).as_posix()
+        sfx_item = [{"id": "sfx1", "panel": 1, "text": "ドン", "center": [720, 350], "rotation": -12}]
+        s_with_inserts = spec(
+            balloons=[balloon()],
+            inserts=[{"id": "form", "panel": 2, "box": [100, 300, 400, 460], "title": "メモ", "lines": ["確認"]}],
+            sfx=sfx_item,
+        )
+        p1 = self.tmp / "sfx_inserts.json"
+        p1.write_text(json.dumps(s_with_inserts, ensure_ascii=False), encoding="utf-8")
+        out1 = self.tmp / "out_sfx1"
+        self.assertEqual(tm.main(["--spec", rel(p1), "--output", rel(out1), "--root", str(ROOT)]), 0)
+        self.assertTrue((out1 / "sfx.png").is_file())
+        with Image.open(out1 / "sfx.png") as sfx_img:
+            self.assertEqual(sfx_img.size, (1000, 600))
+            self.assertEqual(sfx_img.mode, "RGBA")
+            self.assertIsNotNone(sfx_img.getchannel("A").getbbox())
+        report1 = json.loads((out1 / "check.json").read_text(encoding="utf-8"))
+        self.assertEqual([o["name"] for o in report1["overlays_for_export_composed_psd"]],
+                         ["差し込み（画中の文字）", "コマ枠", "効果音（描き文字）", "フキダシ", "文字（画像）"])
+
+        s_no_inserts = spec(balloons=[balloon()], sfx=sfx_item)
+        p2 = self.tmp / "sfx_only.json"
+        p2.write_text(json.dumps(s_no_inserts, ensure_ascii=False), encoding="utf-8")
+        out2 = self.tmp / "out_sfx2"
+        self.assertEqual(tm.main(["--spec", rel(p2), "--output", rel(out2), "--root", str(ROOT)]), 0)
+        report2 = json.loads((out2 / "check.json").read_text(encoding="utf-8"))
+        self.assertEqual([o["name"] for o in report2["overlays_for_export_composed_psd"]],
+                         ["コマ枠", "効果音（描き文字）", "フキダシ", "文字（画像）"])
 
 
 if __name__ == "__main__":
