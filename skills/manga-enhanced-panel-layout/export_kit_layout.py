@@ -11,9 +11,10 @@
 - frames.svg: 透明なコマ枠（枠線の太さは page-layout.json の frameStroke を寸法に合わせて換算）
 - reference.png: imagegenへ渡す番号付きの参照画像（色面と番号は説明用。完成画像には描かせない）
 - panel-notes.md: コマごとの内容と根拠の表（ページ別記録と生成指示の下書きに使う）
+- typeset-draft.json: 全発言に文字番号・本文・話者があるページの別組版用下書き
 
 ページ端に達する辺（0 または 1）はそのまま端まで伸ばす（断ち切り）。端に達しない外周の辺が基本枠の外に
-出ている場合は警告だけ出す。絵・文字は扱わない。Pillow が必要（reference.png の描画）。
+出ている場合は警告だけ出す。文字は参照画像に描かない。Pillow が必要（reference.png の描画）。
 """
 import argparse
 import json
@@ -50,10 +51,31 @@ def bleed_sides(poly):
     return out
 
 
+def write_draft(output, balloons, width):
+    """採用案から仮配置を作る。しっぽと保護領域は実際の絵を見て補う。"""
+    if not balloons or not all(b.get("id") and b.get("text") and b.get("who") for b in balloons):
+        return
+    order = {}
+    entries = []
+    for b in balloons:
+        panel = b["panel"]
+        order[panel] = order.get(panel, 0) + 1
+        x, y, w, h = b["bbox"]
+        kind = "narration" if b.get("kind") == "caption_box" else (
+            "shout" if b.get("style") == "shout" else "speech")
+        entries.append(dict(id=b["id"], panel=panel, order=order[panel], speaker=b["who"],
+                            kind=b.get("typeset_kind", kind), text=b["text"], center=[x+w/2, y+h/2],
+                            **{k: b[k] for k in ("group", "no_tail_reason") if b.get(k)}))
+    draft = dict(schema_version=1, layout=os.path.relpath(os.path.join(output, "layout.json")).replace(os.sep, "/"),
+                 text={"size": max(1, round(width * 0.021))}, balloons=entries)
+    with open(os.path.join(output, "typeset-draft.json"), "w", encoding="utf-8") as f:
+        json.dump(draft, f, ensure_ascii=False, indent=2)
+
+
 def main():
     ap = argparse.ArgumentParser(description="強化版コマ割りの1案をキットのページ配置へ書き出す")
     ap.add_argument("proposals")
-    ap.add_argument("--proposal", type=int, default=1)
+    ap.add_argument("--proposal", type=int, help="省略時は adopted。未指定の従来データは案1")
     ap.add_argument("--canvas", type=int, nargs=2, metavar=("W", "H"), required=True)
     ap.add_argument("--output", required=True)
     ap.add_argument("--config", default="config/page-layout.json")
@@ -61,7 +83,9 @@ def main():
     a = ap.parse_args()
     d = json.load(open(a.proposals, encoding="utf-8"))
     lays = d if isinstance(d, list) else d.get("proposals", [d])
-    if not 1 <= a.proposal <= len(lays):
+    if a.proposal is None:
+        a.proposal = d.get("adopted", 1) if isinstance(d, dict) else 1
+    if type(a.proposal) is not int or not 1 <= a.proposal <= len(lays):
         sys.exit(f"案の番号は1〜{len(lays)}で指定してください。")
     lay = lays[a.proposal - 1]
     if a.color:
@@ -95,7 +119,7 @@ def main():
                 rec[k] = p[k]
         panels.append(rec)
     balloons = [{"panel": b.get("panel"), "bbox": [round(b["bbox"][0] * W, 1), round(b["bbox"][1] * H, 1), round(b["bbox"][2] * W, 1), round(b["bbox"][3] * H, 1)],
-                 **{k: b[k] for k in ("kind", "style", "speaker", "amount") if b.get(k)}} for b in lay.get("balloons", [])]
+                 **{k: b[k] for k in ("kind", "style", "speaker", "amount", "id", "who", "text", "group", "no_tail_reason", "typeset_kind") if b.get(k)}} for b in lay.get("balloons", [])]
     out = {"schemaVersion": 1, "source": "manga-enhanced-panel-layout", "title": lay.get("title"), "intent": lay.get("intent_ja"),
            "readingDirection": "番号順（右上から左下へ）", "binding": {"R": "left", "L": "right"}.get(lay.get("side"), "none"), "canvas": {"width": W, "height": H}, "frameStroke": round(stroke, 2),
            "panels": panels, "balloons": balloons, "warnings": warns}
@@ -107,6 +131,7 @@ def main():
     out["page"] = {"canvas": {"width": W, "height": H}, "basicFrame": px(bf), "textSafeArea": px(tsa), "frameStroke": round(stroke, 2)}
     out["template"] = {"id": None, "source": "manga-enhanced-panel-layout", "panels": [{"id": p["id"], "order": p["order"], "polygon": p["polygon"], "frameless": p["frameless"]} for p in panels]}
     json.dump(out, open(os.path.join(a.output, "layout.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    write_draft(a.output, balloons, W)
 
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">']
     for p in panels:

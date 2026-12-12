@@ -1,4 +1,4 @@
-import sys,unittest,shutil,uuid
+import hashlib,json,sys,unittest,shutil,uuid
 from pathlib import Path
 from PIL import Image,ImageDraw
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'templates/manga-project/scripts'))
@@ -46,5 +46,43 @@ class PreservationTests(unittest.TestCase):
         with self.assertRaises(ValueError):export(self.spec,self.root,Path('../outside'))
     def test_original_cannot_be_output(self):
         with self.assertRaises(ValueError):export(self.spec,self.root,Path('original'),overwrite=True)
+
+    def actual_input(self):
+        page = self.root / "original.png"
+        record = dict(schema_version=1, page=9, image="original.png", size=[80,60],
+                      sha256=hashlib.sha256(page.read_bytes()).hexdigest(),
+                      panels=[dict(order=3, polygon=[[0,0],[40,0],[0,60]]),
+                              dict(order=1, polygon=[[40,0],[80,0],[80,40],[40,40]])])
+        (self.root/"review.json").write_text(json.dumps(record), encoding="utf-8")
+        return dict(schema_version=1, actual="review.json")
+
+    def test_actual_preview_keeps_unrecorded_area_and_rejects_stale_image(self):
+        spec = self.actual_input()
+        preview, psd, report = render_document(spec, self.root)
+        with Image.open(self.root/"original.png") as source:
+            expected = Image.alpha_composite(Image.new("RGBA", source.size, "white"), source)
+        self.assertEqual(preview.tobytes(), expected.convert("RGB").tobytes())
+        self.assertIsNone(psd)
+        self.assertEqual(report["page"]["number"], 9)
+        self.assertEqual([p["order"] for p in report["panels"]], [1, 3, None])
+        for name in ("review", "original"):
+            with self.assertRaises(ValueError):
+                export(spec, self.root, Path(name), overwrite=True)
+        with self.assertRaises(ValueError):
+            render_document(dict(spec, panels=[]), self.root)
+        shutil.copyfile(self.root/"edited.png", self.root/"original.png")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            render_document(spec, self.root)
+
+    def test_actual_psd_reuses_masks_and_one_original(self):
+        from psd_tools import PSDImage
+        from actual_panels import panel_mask
+        report = export(self.actual_input(), self.root, Path("split"), True)
+        self.assertTrue(report["verification"]["passed"])
+        layers = {layer.name:layer for layer in PSDImage.open(self.root/"split.psd").descendants()}
+        self.assertEqual(len(layers["元画像（未加工・非表示）"]), 1)
+        for entry in report["panels"][:2]:
+            expected = panel_mask((80,60), entry["polygon"])
+            self.assertEqual(layers[entry["layer_name"]].mask.topil().tobytes(), expected.tobytes())
 
 if __name__=='__main__':unittest.main()

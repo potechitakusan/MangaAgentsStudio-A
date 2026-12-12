@@ -4,6 +4,10 @@
 
 ## ファイルの役割
 
+字コンテからの直接作画と強化版で共用できる原文の一括出力は `skills/manga-enhanced-panel-layout/sync_dialogue.py`。[直接作画のページ](../templates/manga-project/docs/production/DIALOGUE.md#direct)は文字込みの１ページ指示またはコマ別の描写を出す。強化版ネームのあるページは原文を文字番号で各案に反映し、同じ版から比較図・通読用ネーム・番号付き作画資料・別組版の下書きを作る。手順は[確定原文](../templates/manga-project/docs/production/DIALOGUE.md)と[通読用ネーム](../skills/manga-enhanced-panel-layout/references/reader.md)を参照。作画後の登場コマの比較は雛形の `scripts/compare_panels.py` を使う（[情報管理表](../templates/manga-project/docs/story/INFORMATION-SHEET.md)）。
+
+ネーム作成時の `visuals` は同じスキルの `reader_visuals.py` が通読版だけに描く。汎用の図形と作品内の `assets/reader/` から指定する素材を使う。作品の `scripts/prop_states.py` は[初出・変化・採用画像](../templates/manga-project/docs/story/INFORMATION-SHEET.md#prop-states)から見える状態と参照候補、または制作側専用のメモを表示する。採用PNGの[実測枠](../templates/manga-project/docs/production/PANEL-LAYOUT-POLICY.md#actual-panels)とマスクは `scripts/actual_panels.py` が管理し、比較図と `scripts/export_composed_psd.py` が同じ処理で読み込む。作画前の設計は保持する。状態の記録や採用画像は各作品に置き、配布しない。
+
 | 場所 | 用途 | 新規作品への配布 |
 | --- | --- | --- |
 | `docs/knowledge/manga/` | 漫画の工程・技法。人物・情報・演技・回収の汎用知識も該当項目へ統合 | 同じ相対パスへコピー |
@@ -13,7 +17,7 @@
 | `skills/` | 役割別スキルの原本。`SKILL.md` には毎回必要な手順だけを置き、必要なときだけ読む長い説明は各スキルの `references/` に分ける | `.agents/skills/` へコピー（下位フォルダを含む `.md`・`.py`） |
 | `skills/novelai-batch-webui/` | NovelAI制作（`.env.novelai` の変数・要求JSON・V5の精密参照の編集、生成・採用・ページのビルド・プレビュー）を人間が画面で操作するローカルWebUI。処理は作品の `novelai_batch.py`・`novelai_api.py` を呼ぶ（NovelAIはLoRAを指定できないため、LoRA適用モードは0.5.7で削除）。各タブの説明と実行結果の整理は `references/screens.md` | `.agents/skills/` へコピー。WebUI自体はPython標準ライブラリのみ |
 | `skills/pixai-batch-webui/` | PixAI一括制作（`.env.pixai` の変数・要求JSONの編集、生成・取得し直し・採用・ページのビルド・プレビュー）を人間が画面で操作するローカルWebUI。処理は作品の `pixai_batch.py`・`pixai_api.py` を呼ぶ。NovelAI用のWebUIとは独立し、互いを参照しない。各タブの説明と実行結果の整理は `references/screens.md` | `.agents/skills/` へコピー |
-| `skills/manga-enhanced-panel-layout/` | 強化版コマ割り（既定のコマ割り方式）。字コンテから3案を根拠つきで設計し、採用案をページ配置・番号付き参照画像・コマごとの内容の表へ書き出す手順とスクリプト。提案を書くJSONの形は `references/json-format.md` | `.agents/skills/` へコピー。Python 3.10以上。図の描画にPillowを使う |
+| `skills/manga-enhanced-panel-layout/` | 強化版コマ割り（ネーム作成時の既定方式）。字コンテから3案を根拠つきで設計し、採用案をページ配置・番号付き参照画像・コマごとの内容の表へ書き出す手順とスクリプト。提案を書くJSONの形は `references/json-format.md` | `.agents/skills/` へコピー。Python 3.10以上。図の描画にPillowを使う |
 | `templates/manga-project/templates/panel-reference/` | 強化版コマ割りの参照データ（1作品の統計と、その統計から作った合成の例）。出典と利用条件は同フォルダの `LICENSE.md` | 雛形から `templates/panel-reference/` へコピー |
 | `templates/manga-project/` | 作品設定・記録の雛形、コマ割りテンプレート素材（旧方式。OPTIONで選んだ場合に使う） | 作品ルートへコピー |
 | `templates/manga-project/docs/knowledge/novelai-composed-production.md` | NovelAIの画風選択・素材生成・組版の運用原本 | 雛形から `docs/knowledge/novelai-composed-production.md` へコピー |
@@ -45,7 +49,7 @@
 | `scripts/Resolve-ReviewProfile.ps1` | レビュー重点の解決 | `scripts/` へコピー |
 | `scripts/Initialize-OptionalSkills.ps1` | 有効にした推敲スキルを作品の最初の作業時に導入。Gemini版は利用許可後のみ | `scripts/` へコピー。作品の作成時には実行しない |
 | `scripts/validate_panel_plan.py` | コマ割り計画のルール検証 | `scripts/` へコピー |
-| `scripts/prepare_page_layout.py` | 生成PNGの実寸または指定寸法に合わせ、枠・余白・線幅を換算。寸法の関係を記録しガイドは別出力 | `scripts/` へコピー。Python標準ライブラリのみ。画像生成・拡縮・最終PNG保存は制作工程で別途行う |
+| `scripts/prepare_page_layout.py` | テンプレートまたは段ごとのコマ数を使い、生成PNGの実寸または指定寸法に合わせ、枠・余白・線幅を換算。寸法の関係を記録しガイドは別出力 | `scripts/` へコピー。Python標準ライブラリのみ。画像生成・拡縮・最終PNG保存は制作工程で別途行う |
 | `scripts/build_panel_templates.py`・`scripts/render_panel_templates.cjs`・`scripts/check_panel_templates.py` | コマ枠素材の生成・検査（キット保守用） | しない |
 | `scripts/video/` | 任意の動画生成・編集の補助 | 同じ相対パスへコピー |
 | `tests/` | 配布と動画編集の検証 | しない |

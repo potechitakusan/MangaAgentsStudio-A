@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.prepare_page_layout import place_template, prepare, resolve_config
+from scripts.prepare_page_layout import place_rows, place_template, prepare, resolve_config
 
 TEMPLATE = ROOT / 'templates/manga-project'
 
@@ -62,6 +62,73 @@ class PageLayoutTests(unittest.TestCase):
     def test_unknown_generation_size_does_not_silently_choose_3000(self):
         with self.assertRaisesRegex(ValueError, '寸法が未確定'):
             resolve_config(self.options)
+
+    def test_rows_keep_page_settings_and_read_right_to_left(self):
+        options = copy.deepcopy(self.options)
+        options['fixedPixels'] = {'basicFrame': {'right': 80}, 'frameStroke': 6}
+        before = copy.deepcopy(options)
+        with test_directory() as temp:
+            record = prepare(None, None, options, temp / 'rows', True, rows=[2, 1, 2],
+                             row_heights=[1, 2, 1], canvas={'width': 1000, 'height': 1500})
+            self.assertTrue((temp / 'rows/guide.svg').is_file())
+            svg = ET.parse(temp / 'rows/frames.svg').getroot()
+            self.assertEqual(len(svg.findall('.//{*}polygon')), 5)
+            self.assertFalse(svg.findall('.//{*}text'))
+        self.assertEqual(options, before)
+        self.assertEqual(record['page']['frameStroke'], 6)
+        self.assertEqual(record['page']['textSafeArea']['right'], 80)
+        layout = record['template']
+        self.assertIsNone(layout['id'])
+        self.assertEqual(layout['source'], 'rows')
+        self.assertEqual([p['order'] for p in layout['panels']], [1, 2, 3, 4, 5])
+        self.assertEqual(len({p['id'] for p in layout['panels']}), 5)
+        a, b, c, d, e = [p['polygon'] for p in layout['panels']]
+        self.assertEqual(a[1], [920, 60])
+        self.assertEqual(e[3], [60, 1440])
+        self.assertEqual((c[0][0], c[1][0]), (60, 920))
+        self.assertEqual(b[0][1], a[0][1])
+        self.assertEqual(e[0][1], d[0][1])
+        self.assertGreater(d[0][0], e[1][0])
+        horizontal_gap = a[0][0] - b[1][0]
+        self.assertGreater(horizontal_gap, 6)
+        self.assertGreater(c[0][1] - a[2][1], horizontal_gap)
+        self.assertGreater(d[0][1] - c[2][1], horizontal_gap)
+        self.assertEqual(c[2][1] - c[0][1], 2 * (a[2][1] - a[0][1]))
+
+    def test_invalid_rows_leave_no_output(self):
+        with test_directory() as temp:
+            output = temp / 'bad'
+            for counts, heights in (([], None), ([0], None), ([True], None), ([1.5], None),
+                                    ([2, 1], [1]), ([2], [0]), ([1], [float('nan')]),
+                                    ([1], [float('inf')]), ([1, 1], [1, 100000]),
+                                    ([1000], None), ([1] * 100, None)):
+                with self.subTest(counts=counts, heights=heights), self.assertRaises(ValueError):
+                    prepare(None, None, self.config, output, rows=counts, row_heights=heights)
+                self.assertFalse(output.exists())
+            for kwargs in ({'rows': [1]}, {'row_heights': [1]}):
+                with self.assertRaises(ValueError):
+                    prepare(self.catalog, 'P1-splash', self.config, output, **kwargs)
+                self.assertFalse(output.exists())
+
+    def test_rows_cli_requires_no_catalog_or_proposals(self):
+        with test_directory() as temp:
+            cli = [sys.executable, '-X', 'utf8', str(ROOT / 'scripts/prepare_page_layout.py'),
+                   '--config', str(TEMPLATE / 'config/page-layout.json'), '--canvas', '1024', '1536',
+                   '--output', 'layout']
+            for args in ([], ['--template', 'P1-splash', '--rows', '1'],
+                         ['--template', 'P1-splash', '--row-heights', '1']):
+                result = subprocess.run(cli + args, cwd=temp, capture_output=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertFalse((temp / 'layout').exists())
+            result = subprocess.run(cli + ['--rows', '2', '1', '2'], cwd=temp, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            data = json.loads((temp / 'layout/layout.json').read_text(encoding='utf-8'))
+            self.assertEqual(data['dimensions']['working'], {'width': 1024, 'height': 1536})
+            self.assertEqual(data['template']['rowHeights'], [1, 1, 1])
+            self.assertEqual(data['template']['panels'][0]['polygon'][1], [962.56, 61.44])
+            self.assertEqual(set(p.name for p in (temp / 'layout').iterdir()), {'frames.svg', 'layout.json'})
+        self.assertEqual(place_rows([1], None, self.config)['panels'][0]['polygon'],
+                         [[120, 120], [1880, 120], [1880, 2880], [120, 2880]])
 
     def test_changing_canvas_alone_scales_margins_lines_and_guides(self):
         config = copy.deepcopy(self.options)

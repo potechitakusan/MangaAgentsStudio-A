@@ -34,6 +34,8 @@ PixAIで漫画制作を始めるときに読む。APIの仕様・費用確認・
 
 Codexでコマ割りと読み順を設計し、PixAIは文字・枠のない組版用イラストに使う。全身や周囲の余白を残しやすい構図で生成し、配置時に回転・拡大・部分表示する。見せたい接点・顔・手と、文字を置く余地を生成前に決める。画像条件付きのコマ作画（i2i・ControlNet・参照画像）を選んだ場合は `manga-external-panel-i2i` と [共通手順](external-panel-i2i.md) を併用する。
 
+[ネームを省く場合](manga/08-workflow-review.md#route)は、字コンテで決めた読み順と必要な縦横比を使い、各コマの見える内容からこの手順の要求プロンプトを作る。３案の図やネームの完成を待たない。人物試作・送信前の照合・費用と許可の確認はこの文書に従う。組版時に使う `layout.json` は[段ごとの指定](page-layout.md#rows)でも作れる。
+
 ### 本番前の人物試作
 
 コマの生成へ進む前に、主要人物ごとに人物試作を生成する（`--id chara-mio` 等。`batchSize 4` で候補を見比べてもよい）。字コンテやキャラ設定の外見（髪の長さ・色、眼鏡、上着と制服の重ね順、小物の左右）と照合し、ずれがあれば外見文・LoRAの重みを直してから本番へ進む。採用した試作画像は、IP-Adapterの参照画像（公式文書にない機能。受理は確認済み）にも使える。試作と修正内容は制作記録へ残す。
@@ -110,7 +112,7 @@ PixAIのv2は画素数ではなく**縦横比と解像度の段階**で寸法を
 | `output/pixai/candidates/p01-03/r001.png` | 生成候補。実行ごとに番号が増え、上書きしない。隣に実行記録 `.pixai.json`（taskId・送信内容・費用確認の根拠）。batchSize 4 は `r001`〜`r004` |
 | `input/pixai/adopted.json` | 採用した候補（`adopt` で記録） |
 | `input/typeset/page-01.json` | 組版指定（フキダシ・文字・画中の文字・文字を置かない範囲）。形式は [組版スクリプト](japanese-manga-readability.md#typeset-script) |
-| `input/pages/page-01.json` | ページ構成：`layout.json`（強化版コマ割りの `export_kit_layout.py`、またはテンプレート方式の `prepare_page_layout.py` の出力）、組版指定、コマごとの採用画像（`request` は `input/pixai/adopted.json` を引く。ファイル直接は `source`）と `focus`・`zoom`・`rotation`、効果音等の `overlays` |
+| `input/pages/page-01.json` | ページ構成：`layout.json`（強化版コマ割りの `export_kit_layout.py`、またはテンプレート・段指定の `prepare_page_layout.py` の出力）、組版指定、コマごとの採用画像（`request` は `input/pixai/adopted.json` を引く。ファイル直接は `source`）と `focus`・`zoom`・`rotation`、効果音等の `overlays` |
 | `output/build/page-01/v001/` | 組み直しの結果。版ごとに新しいフォルダ。`page-01.png`、指定時は `page-01.psd`、`build.json`、組版の点検結果 |
 
 ```json

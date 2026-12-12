@@ -82,6 +82,7 @@ matelial/
 
 # ローカル環境、キャッシュ、編集途中のコピー。
 .agents/
+.svn/
 .codex/
 .vscode/
 .idea/

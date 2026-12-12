@@ -1,6 +1,6 @@
 # 漫画制作のノウハウ一覧
 
-このテンプレートは、漫画の企画・字コンテ・ネーム・作画・PNG確認・PSD引き渡しを主軸に使う。まずPNGプレビューで確認・修正し、修正がなくなってから、指示のあるPSDを作成・検証して引き渡す。PSD作成の指示がなければ作るか聞いて回答を待ち、既に指示があれば再確認しない。原則、人間がCLIP STUDIO PAINTで仕上げて外部公開する。CBZは明示指定時だけ作成する。
+このテンプレートは、漫画の企画・字コンテ・必要に応じたネーム・作画・PNG確認・PSD引き渡しを主軸に使う。まずPNGプレビューで確認・修正し、修正がなくなってから、指示のあるPSDを作成・検証して引き渡す。PSD作成の指示がなければ作るか聞いて回答を待ち、既に指示があれば再確認しない。原則、人間がCLIP STUDIO PAINTで仕上げて外部公開する。CBZは明示指定時だけ作成する。
 
 説明は日本語。ファイル名、製品名、出典URL、機械用の識別子はそのまま記載する。映画・脚本の知識は必要な場面の補助に使う。
 
@@ -14,7 +14,8 @@
 | --- | --- | --- |
 | 漫画の作り方、紙面の基本を確認したい | [ネーム・紙面・作画の基礎](knowledge/manga/00-manga-basics.md) | [作品の狙い](story/BRIEF.md) |
 | 物語とキャラを決めたい | [物語・人物・テーマ](knowledge/manga/05-story-character.md) | [場面設計](story/SCENE-TEMPLATE.md) |
-| 描く瞬間をコマへ分けたい | [字コンテからネームへ](knowledge/manga/01-conversion.md) | [漫画の字コンテ](story/TEXT-STORYBOARD.md) |
+| 描く瞬間をコマへ分けたい | [字コンテからコマへ](knowledge/manga/01-conversion.md) | [漫画の字コンテ](story/TEXT-STORYBOARD.md) |
+| 字コンテから直接作画したい | [ネームの要否と作画手順](knowledge/manga/08-workflow-review.md#route) | [作画指示と原文](production/DIALOGUE.md#direct)、[組版用の段指定](knowledge/page-layout.md#rows) |
 | コマ割りを決めて単調さを防ぎたい | [コマ割り運用方針](knowledge/panel-layout-policy.md) | [コマ割り方針](production/PANEL-LAYOUT-POLICY.md) |
 | Web用のページ寸法・余白・補助線を決めたい | [ページの寸法・基本枠](knowledge/page-layout.md) | [オプション](../OPTION.md)、`config/page-layout.json` |
 | 台詞の文字設定・任意の推敲を使いたい | [読みやすさ](knowledge/japanese-manga-readability.md#optional-polish) | [セリフ原文と文字設定](production/DIALOGUE.md) |
@@ -23,10 +24,11 @@
 | 自分が必須にした工程を次回から照合したい | [プロセスチェッカー](knowledge/process-checker.md) | `config/process-requirements.json`、`.work/process-checker/` |
 | 構図・反応・小物を選びたい | [主対象・画角・視点](knowledge/manga/02-visual-direction.md) | [場面設計](story/SCENE-TEMPLATE.md) |
 | 無言・テンポ・めくりを調整したい | [変化・緩急・提示順](knowledge/manga/03-beat-pacing-timing.md) | [情報と反復の管理表](story/INFORMATION-SHEET.md) |
+| 無言の絵を仮置きし、場面の変化を追いたい | [通読用の簡略図](../.agents/skills/manga-enhanced-panel-layout/references/reader.md)、[状態と参照の引き継ぎ](story/INFORMATION-SHEET.md#prop-states) | [原稿の実測枠と切り出し](production/PANEL-LAYOUT-POLICY.md#actual-panels) |
 | 会話を絵で見せたい | [場面・台詞・小道具](knowledge/manga/04-scene-dialogue-props.md) | [漫画の字コンテ](story/TEXT-STORYBOARD.md) |
 | 連載、群像、ギャグを作りたい | [連載とギャグ](knowledge/manga/06-series-comedy.md) | [情報と反復の管理表](story/INFORMATION-SHEET.md) |
 | 演出の選択肢と比較例を見たい | [効果別の演出パターン](knowledge/manga/07-case-patterns.md)、[コマ配分の比較手順](knowledge/manga/09-worked-example.md) | [ネーム点検表](reviews/NAME-REVIEW.md) |
-| 通読して改稿したい | [ネームからPSDまで](knowledge/manga/08-workflow-review.md)、[レビュー運用](knowledge/review-workflow.md) | [ネーム点検表](reviews/NAME-REVIEW.md) |
+| 通読して改稿したい | [字コンテから作画・PSDまで](knowledge/manga/08-workflow-review.md)、[レビュー運用](knowledge/review-workflow.md) | [ネーム・完成ページの点検表](reviews/NAME-REVIEW.md) |
 | 縦書き・フキダシ・読み順を直したい | [日本語漫画の読みやすさ](knowledge/japanese-manga-readability.md)、[組版スクリプトと自動点検](knowledge/japanese-manga-readability.md#typeset-script) | [確定セリフ](production/DIALOGUE.md)、[ネーム点検表](reviews/NAME-REVIEW.md)の「作画後の照合表」「組版後の点検」 |
 | AIで絵を作り、キャラを保ちたい | [画像制作と実験](knowledge/ai-production.md) | [実験記録](experiments/TEMPLATE.md) |
 | 外部機能へ下絵・参照画像を渡し、コマ別に作りたい | [共通手順](knowledge/external-panel-i2i.md)、[Qwen-Image 2.1](knowledge/image-generation/qwen-image-2.1.md)、[制作根拠](knowledge/image-generation/production-evidence.md) | `manga-external-panel-i2i`、[実験記録](experiments/TEMPLATE.md) |

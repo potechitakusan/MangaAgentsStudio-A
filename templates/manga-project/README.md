@@ -8,6 +8,8 @@
 
 キャラクター・あらすじ・ページ数を伝えると、追加設定なしでWeb公開用漫画の全ページをPNGプレビューまで制作します（画像生成・編集に使える環境が1つ必要です）。
 
+**ネームを作るかは、既定でAIエージェントが判断します。** まず字コンテでコマの読み順、人物の動きと反応、台詞、ページをめくった先の見せ場まで決めます。図にするより文章のほうが意図を伝えやすい場合は、[字コンテから直接作画へ](docs/knowledge/manga/08-workflow-review.md#route)進みます。「山場だけネームを見せて」「ネームなしで外部API用のプロンプトまで」といった指定もできます。
+
 > **最初の依頼文例：**
 > 「女性2人が休日にゲームをする、最後にオチのある2ページ漫画を作ってください。まず利用できる画像生成手段を確認して、Web用PNGまで進めてください。PSDは不要です」
 
@@ -23,7 +25,7 @@
 
 | 作画手段 | 概要・文字と枠の扱い | 参照ガイド（利用者向け／手順書） |
 | --- | --- | --- |
-| **内蔵 `imagegen`**<br>（利用可能なCodex環境） | 番号付きレイアウト画像と各コマの内容を渡し、**文字・フキダシ込みでページ全体を一括生成**するのが基本。生成画像の実寸に枠と最終PNGを合わせる | [コマ割りの手順](docs/knowledge/panel-layout-policy.md)、[基本枠の設定](docs/knowledge/page-layout.md) |
+| **内蔵 `imagegen`**<br>（利用可能なCodex環境） | 字コンテから各コマの内容と台詞を読む順に渡し、**文字・フキダシ込みでページ全体を一括生成**するのが基本。ネームを作ったページには番号付きレイアウト画像も添付。生成画像の実寸に枠と最終PNGを合わせる | [コマ割りの手順](docs/knowledge/panel-layout-policy.md)、[基本枠の設定](docs/knowledge/page-layout.md) |
 | **NovelAI API**<br>（コマ別生成＋組版） | 文字・枠なしの絵を生成し、後から `scripts/typeset_manga.py` 等で枠・フキダシ・縦書き文字を組版。APIキーは `.env` または `.secrets/novelai.env` に設定（**生成は利用者自身が1コマずつ実行。AIエージェントには依頼できません**。利用前にNovelAIの最新の規約を確認） | ・初回設定：[セットアップ](docs/SETUP.md)、[API接続手順](docs/knowledge/novelai-api.md)<br>・見た目変更：[キャラクター・絵柄・背景の編集と再生成](docs/novelai-prompts/README.md)<br>・画面操作：[NovelAI WebUI（ポート8765）](.agents/skills/novelai-batch-webui/SKILL.md)<br>・制作手順：[NovelAIでの制作手順](docs/knowledge/novelai-composed-production.md) |
 | **PixAI API**<br>（コマ別生成＋組版） | 公式15モデルやLoRA等で文字・枠なしの絵を生成し、後から枠・フキダシ・縦書き文字を組版。APIキーは `.env` または `.secrets/pixai.env` に設定（生成にはクレジット消費の明示許可が必要） | ・初回設定：[セットアップ](docs/SETUP.md)、[PixAI API接続手順](docs/knowledge/pixai-api.md)<br>・見た目変更：[キャラクター・絵柄・背景・LoRAの編集と再生成](docs/pixai-prompts/README.md)<br>・画面操作：[PixAI WebUI（ポート8775）](.agents/skills/pixai-batch-webui/SKILL.md)<br>・制作手順：[PixAIでの制作手順](docs/knowledge/pixai-composed-production.md) |
 | **外部生成・下絵参照i2i**<br>（ComfyUI / Qwen等） | 下絵やキャラ参照画像を渡してコマ別に作画し、後から枠・フキダシ・文字を組版 | [外部生成によるコマ作画](docs/knowledge/external-panel-i2i.md)、[Qwen-Image 2.1](docs/knowledge/image-generation/qwen-image-2.1.md) |
@@ -34,7 +36,7 @@
 
 ## 3. PNG確認・PSD引き渡し・印刷設定
 
-- **まずPNGプレビューで確認・修正**：字コンテからネーム・作画へ進み、最初にPNGプレビューで確認・修正します。PNGの修正確認はユーザーの回答を待ちます。
+- **PNGプレビューの確認と修正**　ネームを省いたページも、完成したPNGでコマの読み順や台詞の位置、前後のつながりを確かめます。修正の有無はユーザーの回答を待ちます。
 - **希望時のみPSDを作成**：PNGに修正がなくなったらPSD作成の指示を確認し、指示がなければ作るか聞いて回答を待ちます。既に指示があれば再確認せず、[PSDの条件](docs/knowledge/psd-handoff.md)を満たす原稿を作成・検証して引き渡します（依頼例：「PNG確認後、絵・フキダシ・文字を分けたPSDも作って」）。
 - **PSDのレイヤーと文字の扱い**：PSDは制作時に実際に分けて保持できた素材（NovelAI / PixAI組版での未加工原画、マスク付き配置画像、フキダシ、画像化した文字レイヤーなど）を格納します。`imagegen` で絵と文字を1枚に一体生成した画像が自動でパーツ別レイヤーや編集可能なテキストになるわけではありません。CLIP STUDIO PAINT等で文字を打ち直せるよう、確定した台詞原文も [セリフ原文と文字配置](docs/production/DIALOGUE.md) に保存して渡します。
 - **仕上げ・公開・印刷設定**：原則として人間がCLIP STUDIO PAINTで仕上げて外部公開しますが、Web用PNGを受け取るだけの利用では必須ではありません。CBZは明示指定時だけ作成します。印刷専用の設定は [PRINT-OPTION.md](PRINT-OPTION.md) に分けており、Web制作では記入不要です。

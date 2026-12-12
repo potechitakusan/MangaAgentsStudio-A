@@ -1,6 +1,7 @@
 """原画を保持し、コマ外を画素削除ではなくPSDマスクで隠す。
 
 既定はPNGプレビューのみ。PSDは確認済みの依頼時だけ --write-psd。
+--manifest は原画からの組版、--actual は採用したページPNGの実測枠による分割。
 配置用レイヤーの回転・拡大は再サンプリングするが、切り捨てない。
 未加工の全画素は別の非表示グループへ格納する（スマートオブジェクトではない）。
 """
@@ -47,8 +48,65 @@ def panel_mask(size:tuple,offset:tuple,polygon:list)->Image.Image:
     if not mask.getbbox():raise ValueError('表示範囲が空です')
     return mask
 
+def render_actual(root: Path, actual: str, make_psd: bool = False):
+    """採用ページの全画素を読み順に振り分け、枠間の余白や未指定部分も保持する。"""
+    if __package__:
+        from .actual_panels import assigned_masks, load_actual
+    else:
+        from actual_panels import assigned_masks, load_actual
+
+    spec, raw = load_actual(root, actual)
+    size = raw.size
+    original = dict(path=spec["image"], sha256=spec["sha256"],
+                    size=list(size), rgba_sha256=hashlib.sha256(raw.tobytes()).hexdigest(),
+                    layer_name="採用ページ・未加工")
+    psd = None
+    if make_psd:
+        from psd_tools import PSDImage
+        from psd_tools.api.layers import Group, PixelLayer
+        psd = PSDImage.new("RGBA", size)
+        originals = Group.new(psd, "元画像（未加工・非表示）")
+        originals.visible = False
+        PixelLayer.frompil(raw, originals, original["layer_name"])
+        PixelLayer.frompil(Image.new("RGBA", size, "white"), psd, "用紙")
+
+    preview = Image.new("RGBA", size, "white")
+    records = []
+    for panel, mask in assigned_masks(size, spec["panels"]):
+        name = f"コマ{panel['order']:02}（絵・文字一体）" if panel else "余白・枠間・未指定部分"
+        visible = raw.copy()
+        visible.putalpha(ImageChops.multiply(raw.getchannel("A"), mask))
+        preview.alpha_composite(visible)
+        if psd is not None:
+            layer = PixelLayer.frompil(raw, psd, name)
+            layer.create_mask(mask, top=0, left=0)
+        records.append(dict(name=name, layer_name=name,
+                            order=panel["order"] if panel else None,
+                            polygon=panel["polygon"] if panel else None,
+                            selected_original=original, novelai_original=None,
+                            offset=[0, 0], display_size=list(size),
+                            full_rgba_sha256=original["rgba_sha256"],
+                            mask_sha256=hashlib.sha256(mask.tobytes()).hexdigest(),
+                            source_pixels_cropped=False))
+
+    expected = Image.alpha_composite(Image.new("RGBA", size, "white"), raw)
+    if ImageChops.difference(preview.convert("RGB"), expected.convert("RGB")).getbbox():
+        raise ValueError("実測枠で再合成した画像が採用PNGと一致しません")
+    report = dict(schema_version=1, page=dict(number=spec["page"], size=list(size),
+                                              mode="RGB", dpi=300),
+                  actual=Path(actual).as_posix(), panels=records, overlays=[],
+                  source_files=[original["path"]], originals_preserved=True,
+                  crop_method_ja="採用PNGを実測枠でマスク。重なりは読み順の早いコマに含める",
+                  transform_limit_ja="ページに描き込まれた絵・枠・文字は各コマ内で一体。透明部は白い用紙の上に合成",
+                  csp_readback_ja="CLIP STUDIO PAINTでの実読込は未確認")
+    return preview.convert("RGB"), psd, report
+
 def render_document(spec:dict,root:Path,make_psd:bool=False):
     if spec.get('schema_version')!=1:raise ValueError('未対応のschema_versionです')
+    if 'actual' in spec:
+        if set(spec) != {'schema_version','actual'}:
+            raise ValueError('実測枠と組版指定は併用できません')
+        return render_actual(root, spec['actual'], make_psd)
     page=spec['page'];size=tuple(page['size'])
     if len(size)!=2 or any(type(v)!=int or v<=0 or v>30000 for v in size) or math.prod(size)>MAX_PIXELS:raise ValueError('ページ寸法が不正です')
     if page.get('mode','RGB') not in ('RGB','L'):raise ValueError('ページ色モードはRGBまたはLのみです')
@@ -111,11 +169,13 @@ def verify_psd(path:Path,preview:Image.Image,report:dict)->dict:
     import numpy as np
     psd=PSDImage.open(path);layers={layer.name:layer for layer in psd.descendants()};original_group=layers['元画像（未加工・非表示）']
     if original_group.visible:raise AssertionError('原画グループが表示されています')
+    verified_originals=set()
     for p in report['panels']:
         for raw in (p['selected_original'],p['novelai_original']):
-            if raw is None:continue
+            if raw is None or raw['layer_name'] in verified_originals:continue
             layer=layers[raw['layer_name']];im=layer.topil(apply_icc=False).convert('RGBA')
             assert list(im.size)==raw['size'] and hashlib.sha256(im.tobytes()).hexdigest()==raw['rgba_sha256']
+            verified_originals.add(raw['layer_name'])
         layer=layers[p['layer_name']];full=layer.topil(apply_icc=False).convert('RGBA')
         assert list(full.size)==p['display_size'] and list(layer.offset)==p['offset']
         assert hashlib.sha256(full.tobytes()).hexdigest()==p['full_rgba_sha256']
@@ -132,13 +192,16 @@ def export(spec:dict,root:Path,base:Path,write_psd:bool=False,overwrite:bool=Fal
     if not overwrite and any(p.exists() for p in targets):raise FileExistsError('既存出力があります。別名または --overwrite を指定してください')
     preview,psd,report=render_document(spec,root,write_psd)
     source_set={bounded_path(root,p) for p in report['source_files']}
-    if source_set.intersection(targets):raise ValueError('入力原画への上書きは禁止です')
-    base.parent.mkdir(parents=True,exist_ok=True);preview.save(base.with_suffix('.png'),dpi=(spec['page'].get('dpi',300),)*2)
+    if 'actual' in report:source_set.add(bounded_path(root,report['actual']))
+    if any(p.is_symlink() or p.resolve() in source_set or
+           (p.exists() and any(p.samefile(src) for src in source_set)) for p in targets):
+        raise ValueError('入力原画・実測枠・リンクへの上書きは禁止です')
+    dpi=report['page'].get('dpi',300)
+    base.parent.mkdir(parents=True,exist_ok=True);preview.save(base.with_suffix('.png'),dpi=(dpi,)*2)
     if write_psd:
         from psd_tools.constants import Resource
         # ライブラリ1.19.0の公開クラス名にはこの綴りが使われている。
         from psd_tools.psd.image_resources import ImageResource,ResoulutionInfo
-        dpi=spec['page'].get('dpi',300)
         if not isinstance(dpi,(float,int)) or not math.isfinite(dpi) or not 1<=dpi<=2400:raise ValueError('dpiは1〜2400です')
         psd.image_resources[Resource.RESOLUTION_INFO]=ImageResource(key=Resource.RESOLUTION_INFO,data=ResoulutionInfo(horizontal=round(dpi*65536),horizontal_unit=1,width_unit=1,vertical=round(dpi*65536),vertical_unit=1,height_unit=1))
         # setterでUnicode名タグを必ず付け、旧Pascal名は互換な代替表記にする。
@@ -151,7 +214,13 @@ def export(spec:dict,root:Path,base:Path,write_psd:bool=False,overwrite:bool=Fal
     return report
 
 def main():
-    ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--manifest',required=True);ap.add_argument('--root',default='.');ap.add_argument('--output',required=True);ap.add_argument('--write-psd',action='store_true');ap.add_argument('--overwrite',action='store_true');args=ap.parse_args()
-    root=Path(args.root).resolve();spec=json.loads(bounded_path(root,args.manifest).read_text(encoding='utf-8'))
+    ap=argparse.ArgumentParser(description=__doc__)
+    inputs=ap.add_mutually_exclusive_group(required=True)
+    inputs.add_argument('--manifest',help='コマ別原画から組版するためのJSON')
+    inputs.add_argument('--actual',help='採用ページPNGの実測枠JSON')
+    ap.add_argument('--root',default='.');ap.add_argument('--output',required=True);ap.add_argument('--write-psd',action='store_true');ap.add_argument('--overwrite',action='store_true');args=ap.parse_args()
+    root=Path(args.root).resolve()
+    spec=(dict(schema_version=1,actual=args.actual) if args.actual is not None else
+          json.loads(bounded_path(root,args.manifest).read_text(encoding='utf-8-sig')))
     result=export(spec,root,Path(args.output),args.write_psd,args.overwrite);print(json.dumps(result['verification'],ensure_ascii=False))
 if __name__=='__main__':main()

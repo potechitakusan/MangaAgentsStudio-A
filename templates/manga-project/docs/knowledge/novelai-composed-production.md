@@ -20,6 +20,8 @@
 
 Codexでコマ割りと読み順を設計し、NovelAIは文字・枠のない組版用イラストに使う。全身や周囲の余白を残しやすい構図で生成し、配置時に回転・拡大・部分表示する。必要な場面では人物だけを枠より前へ置く。見せたい接点・顔・手と、文字を置く余地を生成前に決める。
 
+[ネームを省く場合](manga/08-workflow-review.md#route)は、字コンテで決めた読み順と必要な縦横比を使い、各コマの見える内容からこの手順の要求プロンプトを作る。３案の図やネームの完成を待たない。人物試作・送信前の照合・費用と許可の確認はこの文書に従う。組版時に使う `layout.json` は[段ごとの指定](page-layout.md#rows)でも作れる。
+
 <a id="costume-references"></a>
 
 ### V5の精密参照で衣装を描き分ける
@@ -215,7 +217,7 @@ NovelAIの生成は結果のばらつきが大きい。人間がコマごとに�
 | `output/novelai/candidates/p01-03/r001.png` | 生成候補。実行ごとに番号が増え、上書きしない。隣に実行記録 `.novelai.json` |
 | `input/novelai/adopted.json` | 採用した候補（`adopt` で記録） |
 | `input/typeset/page-01.json` | 組版指定（フキダシ・文字・画中の文字・文字を置かない範囲）。形式は [組版スクリプト](japanese-manga-readability.md#typeset-script) |
-| `input/pages/page-01.json` | ページ構成：`layout.json`（強化版コマ割りの `export_kit_layout.py`、またはテンプレート方式の `prepare_page_layout.py` の出力）、組版指定、コマごとの採用画像（`request` またはファイル直接の `source`）と `focus`・`zoom`・`rotation`、効果音等の `overlays` |
+| `input/pages/page-01.json` | ページ構成：`layout.json`（強化版コマ割りの `export_kit_layout.py`、またはテンプレート・段指定の `prepare_page_layout.py` の出力）、組版指定、コマごとの採用画像（`request` またはファイル直接の `source`）と `focus`・`zoom`・`rotation`、効果音等の `overlays` |
 | `output/build/page-01/v001/` | 組み直しの結果。版ごとに新しいフォルダ。`page-01.png`、指定時は `page-01.psd`、`build.json`、組版の点検結果 |
 
 ページ構成の例：

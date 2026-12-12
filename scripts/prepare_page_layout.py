@@ -1,4 +1,4 @@
-"""作品の基本枠にコマ座標を配置する。絵や文字を変形せず、補助線を別出力にする。"""
+"""テンプレートまたは字コンテの段ごとのコマ数から組版用の枠を作り、補助線を別出力にする。"""
 from __future__ import annotations
 
 import argparse
@@ -141,6 +141,50 @@ def place_template(item, source_canvas, config):
     return placed
 
 
+def place_rows(rows, row_heights, config):
+    """上段から順に、段内は右から左へ等幅の矩形を置く。座標は枠線の中心。"""
+    validate_config(config)
+    if not isinstance(rows, (list, tuple)) or not rows or any(type(n) is not int or n < 1 for n in rows):
+        raise ValueError('--rows に上から各段のコマ数を正の整数で指定してください。')
+    if row_heights is None:
+        row_heights = [1] * len(rows)
+    if not isinstance(row_heights, (list, tuple)) or len(row_heights) != len(rows):
+        raise ValueError('--row-heights の比率は段数と同じ個数にしてください。')
+    for weight in row_heights:
+        number(weight, '--row-heights', positive=True)
+    total = number(sum(row_heights), '段の比率の合計', positive=True)
+
+    frame = config['basicFrame']
+    width = config['canvas']['width'] - frame['left'] - frame['right']
+    height = config['canvas']['height'] - frame['top'] - frame['bottom']
+    # 枠線間の白地は左右が線幅の２倍、上下が４倍。小さな出力でも白地を残す。
+    stroke = config['frameStroke']
+    gap_x = stroke + max(2, 2 * stroke)
+    gap_y = stroke + max(4, 4 * stroke)
+    content_height = height - (len(rows) - 1) * gap_y
+    panels = []
+    cumulative = 0
+    for row, (count, weight) in enumerate(zip(rows, row_heights)):
+        if count > width:
+            raise ValueError('段内のコマ数が基本枠の幅を超えています。')
+        cell_width = (width - (count - 1) * gap_x) / count
+        top = frame['top'] + row * gap_y + content_height * (cumulative / total)
+        cumulative += weight
+        bottom = frame['top'] + row * gap_y + content_height * (cumulative / total)
+        if min(cell_width, bottom - top) < stroke + 1:
+            raise ValueError(f'{row + 1}段目の枠内に描画領域が残りません。段数・コマ数・比率を見直してください。')
+        for column in range(count):
+            right = frame['left'] + width - column * (cell_width + gap_x)
+            left = right - cell_width
+            order = len(panels) + 1
+            points = ((left, top), (right, top), (right, bottom), (left, bottom))
+            panels.append({'id': f'panel-{order:02d}', 'order': order,
+                           'polygon': [[round(x, 6), round(y, 6)] for x, y in points]})
+    return {'id': None, 'source': 'rows', 'rows': list(rows), 'rowHeights': list(row_heights),
+            'coordinateSystem': {**config['canvas'], 'origin': '左上', 'unit': 'px'},
+            'panelCount': len(panels), 'panels': panels}
+
+
 def svg_start(config, title):
     width, height = (config['canvas'][key] for key in ('width', 'height'))
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
@@ -177,12 +221,20 @@ def guide_svg(placed, config):
     return ''.join(parts) + '</g></svg>'
 
 
-def prepare(catalog, template_id, config, output, show_guide=None, *, canvas=None, page_image=None):
+def prepare(catalog, template_id, config, output, show_guide=None, *, canvas=None, page_image=None,
+            rows=None, row_heights=None):
     config, dimensions = resolve_config(config, canvas, png_size(page_image) if page_image is not None else None)
-    candidates = [item for item in catalog['templates'] if item['id'] == template_id]
-    if len(candidates) != 1:
-        raise ValueError('テンプレートIDが見つからないか、重複しています。')
-    placed = place_template(candidates[0], catalog['canvas'], config)
+    if (template_id is None) == (rows is None):
+        raise ValueError('--template または --rows のどちらか一方を指定してください。')
+    if rows is not None:
+        placed = place_rows(rows, row_heights, config)
+    else:
+        if row_heights is not None:
+            raise ValueError('--row-heights は --rows と一緒に指定してください。')
+        candidates = [item for item in catalog['templates'] if item['id'] == template_id]
+        if len(candidates) != 1:
+            raise ValueError('テンプレートIDが見つからないか、重複しています。')
+        placed = place_template(candidates[0], catalog['canvas'], config)
     enabled = config['showGuide'] if show_guide is None else show_guide
     # 既存のガイドや作業素材との混在を避けるため、毎回新しい出力先を使う。
     output = Path(output)
@@ -203,7 +255,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', default='config/page-layout.json', help='作品のページ設定')
     parser.add_argument('--catalog', default='templates/panel-templates/catalog.json', help='同梱カタログ')
-    parser.add_argument('--template', required=True, help='採用するコマ枠ID')
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--template', help='採用するコマ枠ID')
+    mode.add_argument('--rows', nargs='+', type=int, metavar='N', help='各段のコマ数を上から指定。各段は右から左へ読む')
+    parser.add_argument('--row-heights', nargs='+', type=float, metavar='R', help='各段の高さの比。--rows 用で、省略時は均等')
     parser.add_argument('--output', required=True, help='新規の出力フォルダ')
     parser.add_argument('--page-image', help='１ページ全体の生成PNG。ヘッダーの実寸から枠配置寸法を決める')
     parser.add_argument('--canvas', nargs=2, type=int, metavar=('WIDTH', 'HEIGHT'),
@@ -213,11 +268,14 @@ def main():
     group.add_argument('--no-guide', action='store_false', dest='guide', help='ガイドを出力しない')
     parser.set_defaults(guide=None)
     args = parser.parse_args()
+    if args.row_heights is not None and args.rows is None:
+        parser.error('--row-heights は --rows と一緒に指定してください。')
     try:
         config = json.loads(Path(args.config).read_text(encoding='utf-8-sig'))
-        catalog = json.loads(Path(args.catalog).read_text(encoding='utf-8-sig'))
+        catalog = None if args.rows is not None else json.loads(Path(args.catalog).read_text(encoding='utf-8-sig'))
         canvas = dict(zip(('width', 'height'), args.canvas)) if args.canvas is not None else None
-        record = prepare(catalog, args.template, config, args.output, args.guide, canvas=canvas, page_image=args.page_image)
+        record = prepare(catalog, args.template, config, args.output, args.guide, canvas=canvas,
+                         page_image=args.page_image, rows=args.rows, row_heights=args.row_heights)
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f'ページ配置を作成できません: {error}\n')
     print(json.dumps({'template': args.template, 'dimensions': record['dimensions'], 'files': record['files']}, ensure_ascii=False))

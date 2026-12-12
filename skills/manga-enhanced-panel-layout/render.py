@@ -6,6 +6,7 @@ Usage:
   python render.py <p1.json> <p2.json> <out.png> --sheet      several pages: one row per file (p1 on top),
                                                               proposals in matching columns
   python render.py <layout.json> <out.png>                    one image per proposal (suffix _1, _2 ...)
+  python render.py --reader --out output/reader <p1.json> <p2.json> ...   通読用。詳しくは references/reader.md
 
 A file holds one layout, a list of layouts, or {"proposals": [...]}.
 Layout format (coordinates 0..1, x from the left, y from the top; the page is portrait 1 : 1.414):
@@ -29,12 +30,18 @@ and a horizon for scenery; spiky outlines for shout balloons; a thick frame for 
 Effects (focus lines, heavy black ...) are not drawn; they appear in the blue label with cropping and motion.
 Only Pillow is required.
 """
+import argparse
 import json
 import math
 import os
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
+
+if __package__:
+    from .reader_visuals import check_visuals, draw_visual
+else:
+    from reader_visuals import check_visuals, draw_visual
 
 try:
     import usage_log
@@ -136,19 +143,19 @@ def head(d, cx, cy, r, facing, lw, col=GREY):
     d.line((cx - r * 0.8, cy + up, cx + r * 0.8, cy + up), fill=col, width=max(1, lw // 2))
 
 
-def draw_figure(d, cx, cy, r, shot, facing, pose, col=GREY, name=None):
+def draw_figure(d, cx, cy, r, shot, facing, pose, col=GREY, name=None, body_only=False):
     lw = max(2, int(r * 0.05))
+    if not body_only:
+        head(d, cx, cy, r, facing, lw, col)
     if pose == "lying" and shot not in ("extreme close-up", "close-up"):
         # head at one end, body stretched out horizontally
         sign = -1 if facing in ("left", "three-quarter left") else 1
         cx = cx + sign * r * 4  # the given x is where the head lies; the body stretches away from it
-        head(d, cx - sign * r * 4, cy, r, facing, lw, col)
         d.line((cx - sign * r * 3.2, cy, cx + sign * r * 1.5, cy), fill=col, width=lw)
         d.rectangle((min(cx - sign * r * 3.0, cx + sign * r * 0.2), cy - r * 0.9, max(cx - sign * r * 3.0, cx + sign * r * 0.2), cy + r * 0.9), outline=col, width=lw)
         d.line((cx + sign * r * 0.2, cy - r * 0.5, cx + sign * r * 4.5, cy - r * 0.5), fill=col, width=lw)
         d.line((cx + sign * r * 0.2, cy + r * 0.5, cx + sign * r * 4.5, cy + r * 0.5), fill=col, width=lw)
         return
-    head(d, cx, cy, r, facing, lw, col)
     if name:  # a name tag over the head, so that the characters can be told apart
         f = font(17)
         tw = d.textlength(name, font=f)
@@ -229,9 +236,9 @@ ROTATE = set("ー―—…‥〜～-－（）()「」『』【】［］[]＝=：
 SHIFT = set("、。，．")
 
 
-def draw_vertical(img, b):
-    """Write the balloon's `text` top to bottom, columns right to left, at the size the finished page uses.
-    When it does not fit, the text is written smaller in red and the function returns False."""
+def draw_vertical(img, b, reader=False):
+    """吹き出し本文を縦書きにする。収まらない場合はFalseを返す。
+    比較用の図では赤字で縮め、通読用では黒字のまま基準サイズを保つ。"""
     rows, need, avail = text_fit(b)
     if not need:
         return True
@@ -240,12 +247,12 @@ def draw_vertical(img, b):
     fs = TEXT_SIZE * W
     segs = text_segments(b)
     inner = 0.88 if b.get("kind") == "caption_box" else 0.72
-    while not fits and fs > 9:  # shrink until it fits, so that the reviewer still sees the words
+    while not reader and not fits and fs > 9:  # only the annotated preview reduces oversized text
         fs *= 0.9
         rows = max(1, int(h * H * inner / fs))
         if sum(-(-len(s) // rows) for s in segs) <= max(1, int(w * W * inner / (fs * 1.2))):
             break
-    colour = "black" if fits else (200, 0, 0)
+    colour = "black" if reader or fits else (200, 0, 0)
     f = font(int(fs))
     cols = [s[i:i + rows] for s in segs for i in range(0, len(s), rows)]
     pitch = fs * 1.2
@@ -268,7 +275,113 @@ def draw_vertical(img, b):
     return fits
 
 
-def render(layout):
+HAIR = ("short", "bob", "spiky", "long", "bun", "ponytail")
+
+
+def reader_head(d, cx, cy, r, facing, hair, gaze, emotion):
+    """通読用の顔を描き、傾き補正前の口の位置を返す。"""
+    lw = max(1, round(r * 0.045))
+
+    def point(x, y):
+        return cx + x * r, cy + y * r
+
+    def oval(x, y, rx, ry, fill, outline=None):
+        d.ellipse([point(x - rx, y - ry), point(x + rx, y + ry)], fill=fill, outline=outline, width=lw)
+
+    def line(*pts):
+        d.line([point(*pt) for pt in pts], fill="black", width=lw, joint="curve")
+
+    turn = {"left": -0.33, "three-quarter left": -0.18, "right": 0.33, "three-quarter right": 0.18}.get(facing, 0)
+    y = {"up": -0.19, "down": 0.26}.get(facing, 0.05)
+    ink = "#282828"
+    if hair == "bun":
+        oval(0, -1.04, 0.38, 0.34, ink)
+    elif hair == "ponytail":
+        side = -1 if turn > 0 else 1
+        oval(side * 0.94, 0.35, 0.32, 0.88, ink)
+    elif hair in ("bob", "long"):
+        bottom = 0.85 if hair == "bob" else 1.85
+        d.polygon([point(-0.87, -0.12), point(0.87, -0.12), point(0.98, bottom), point(-0.98, bottom)], fill=ink)
+    elif hair == "spiky":
+        spikes = [(-0.8, -0.2), (-1, -0.9), (-0.5, -0.72), (-0.56, -1.28), (-0.1, -0.96),
+                  (0.28, -1.32), (0.4, -0.87), (0.95, -1.0), (0.78, -0.2)]
+        d.polygon([point(*p) for p in spikes], fill=ink)
+    oval(0, -0.12, 0.87, 1.02, ink)
+    if facing == "back":
+        return point(0, 0.4)
+    oval(0.22 * turn, 0.14, 0.75, 0.85, "white", "black")
+    fringe = [(-0.82, -0.06), (-0.65, -0.77), (0.64, -0.77), (0.84, -0.06),
+              (0.32 + turn, -0.52), (turn, -0.23), (turn - 0.12, -0.41)]
+    d.polygon([point(*p) for p in fringe], fill=ink)
+    gaze = gaze or facing
+    dx = {"left": -0.07, "three-quarter left": -0.05, "right": 0.07, "three-quarter right": 0.05}.get(gaze, 0)
+    dy = {"up": -0.05, "down": 0.05}.get(gaze, 0)
+    wide = emotion in ("shock", "fear")
+    for s in (-1, 1):
+        x = turn + s * (0.28 - 0.19 * abs(turn))
+        if gaze == "closed":
+            line((x - 0.12, y), (x, y + 0.04), (x + 0.12, y))
+        else:
+            oval(x, y, 0.15, 0.19 if wide else 0.13, "white", "black")
+            oval(x + dx, y + dy, 0.052 if wide else 0.071, 0.077, "black")
+        slope = 0.12 if emotion in ("anger", "tense", "resolve") else -0.09 if emotion in ("sadness", "fear") else 0
+        brow = y - (0.32 if wide else 0.22)
+        line((x - s * 0.12, brow + slope / 2), (x + s * 0.13, brow - slope / 2))
+    mouth = y + 0.39
+    if wide:
+        oval(turn, mouth, 0.11, 0.14, "black")
+    else:
+        curve = 0.11 if emotion in ("joy", "comic") else -0.07 if emotion in ("anger", "sadness", "tense") else 0
+        line((turn - 0.16, mouth), (turn, mouth + curve), (turn + 0.16, mouth))
+    return point(turn, mouth)
+
+
+def reader_tail(d, b, box, people):
+    """口元までの空きに収まる仮しっぽを描く。話者を推測しない。"""
+    speaker, who = b.get("speaker"), b.get("who")
+    if (b.get("kind") == "caption_box" or b.get("style") == "thought" or b.get("no_tail_reason")
+            or speaker in ("off-panel", "narration")):
+        return
+    if type(speaker) is int and 1 <= speaker <= len(people):
+        candidates = [people[speaker - 1]]
+        if who and candidates[0][0] and candidates[0][0] != who:
+            candidates = []
+    else:
+        name = who or speaker
+        candidates = [person for person in people if name and person[0] == name]
+    if len(candidates) != 1:
+        print(f"コマ{b.get('panel')}の話者を特定できないため、仮しっぽを省きました。", file=sys.stderr)
+        return
+    _, mx, my, r = candidates[0]
+    x0, y0, x1, y1 = box
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    rx, ry = (x1 - x0) / 2, (y1 - y0) / 2
+    distance = math.hypot(mx - cx, my - cy)
+    if min(rx, ry, distance) <= 0:
+        return
+    ux, uy = (mx - cx) / distance, (my - cy) / distance
+    edge = 1 / math.hypot(ux / rx, uy / ry)
+    length = min(0.06 * W, distance - edge - 0.7 * r)
+    if length < 5:
+        print(f"コマ{b.get('panel')}の話者と吹き出しが近く、仮しっぽを描けません。", file=sys.stderr)
+        return
+    # 吹き出しの下に描く。トゲの谷より奥から始める。
+    inset = 0.62 if b.get("style") == "shout" else 0.83
+    bx, by = cx + ux * edge * inset, cy + uy * edge * inset
+    half = min(16, 0.25 * min(rx, ry))
+    tail = [(bx - uy * half, by + ux * half), (cx + ux * (edge + length), cy + uy * (edge + length)),
+            (bx + uy * half, by - ux * half)]
+    d.polygon(tail, fill="white")
+    d.line(tail, fill="black", width=3, joint="curve")
+
+
+def render(layout, reader_cast=None, reader_assets=None):
+    reader = reader_cast is not None
+    if reader and reader_assets is None:
+        reader_assets = {}
+        for panel in layout.get("panels", []):
+            check_visuals(panel, reader_assets)
+    speakers = {}
     img = Image.new("RGB", (W, H), "white")
     for p in layout.get("panels", []):
         poly = panel_poly(p)
@@ -279,9 +392,34 @@ def render(layout):
         d = ImageDraw.Draw(layer)
         shot = p.get("shot", "medium shot")
         n = int(p.get("characters", 0) or 0)
-        d.line((x0 - pw, y0 + ph * 0.78, x1 + pw, y0 + ph * 0.78), fill=(205, 205, 205), width=2)  # ground / horizon line
+        if not reader or p.get("background") not in ("none", "tone or effect"):
+            d.line((x0 - pw, y0 + ph * 0.78, x1 + pw, y0 + ph * 0.78), fill=(205, 205, 205), width=2)
         r = HEAD.get(shot, 0.17) * min(pw, ph)
-        if p.get("figures"):  # one entry per person: where they are, how they are posed
+        if reader and (p.get("figures") or n > 0):
+            people = speakers[p["index"]] = []
+            figures = p.get("figures") or [{"x": x} for x in figure_xs(min(n, 5), p.get("placement", "center"))]
+            names = names_of(p) or p.get("figure_names") or []
+            for i, f in enumerate(figures[:6]):
+                who = names[i] if i < len(names) else None
+                pose = f.get("pose", p.get("pose", "standing"))
+                facing = f.get("facing", p.get("facing", "front"))
+                scale = {"secondary": 0.85, "background": 0.55}.get(f.get("scale"), 1.0)
+                rr = r * (scale if p.get("figures") or not i else 0.9)
+                cx = x0 + pw * float(f.get("x", 0.5))
+                cy = y0 + ph * (0.6 if pose == "lying" else TOP.get(shot, 0.3))
+                draw_figure(d, cx, cy, rr, shot, facing, pose, "black", body_only=True)
+                hair = f.get("hair") or reader_cast.get(who, HAIR[i % len(HAIR)])
+                emotion = f.get("emotion", p.get("emotion") if len(figures) == 1 else "neutral")
+                mx, my = reader_head(d, cx, cy, rr, facing, hair, f.get("gaze"), emotion)
+                # 口元を画像と同じ中心・角度で回してから、ページ上の吹き出しと結ぶ。
+                if p.get("tilt") in TILT:
+                    angle = math.radians(TILT[p["tilt"]])
+                    ox, oy = (x0 + x1) / 2, (y0 + y1) / 2
+                    dx, dy = mx - ox, my - oy
+                    mx = ox + dx * math.cos(angle) + dy * math.sin(angle)
+                    my = oy - dx * math.sin(angle) + dy * math.cos(angle)
+                people.append((who, mx, my, rr))
+        elif p.get("figures"):  # one entry per person: where they are, how they are posed
             names = names_of(p)
             for fi, f in enumerate(p["figures"][:6]):
                 pose = {"walking": "standing", "running": "standing", "leaning": "standing", "partial": "standing"}.get(f.get("pose"), f.get("pose", "standing"))
@@ -294,10 +432,13 @@ def render(layout):
             for i, fx in enumerate(figure_xs(k, p.get("placement", "center"))):
                 cy = y0 + ph * (0.6 if p.get("pose") == "lying" else TOP.get(shot, 0.3))
                 draw_figure(d, x0 + pw * fx, cy, r if i == 0 else r * 0.9, shot, p.get("facing", "front"), p.get("pose", "standing"))
-        elif p.get("role") in ("object", "insert"):
+        elif p.get("role") in ("object", "insert") and not (reader and p.get("visuals")):
             s = min(pw, ph) * {"extreme close-up": 0.42, "close-up": 0.3, "bust shot": 0.24}.get(shot, 0.16)
             d.rectangle((x0 + pw / 2 - s, y0 + ph / 2 - s * 0.7, x0 + pw / 2 + s, y0 + ph / 2 + s * 0.7), outline=GREY, width=3)
             d.line((x0 + pw / 2 - s, y0 + ph / 2 - s * 0.7, x0 + pw / 2 + s, y0 + ph / 2 + s * 0.7), fill=(190, 190, 190), width=2)
+        if reader:
+            for item in p.get("visuals", []):
+                draw_visual(layer, item, (x0, y0, x1, y1), reader_assets)
         if p.get("tilt") in TILT:  # a Dutch angle: turn the whole picture inside the frame
             layer = layer.rotate(TILT[p["tilt"]], center=((x0 + x1) / 2, (y0 + y1) / 2), fillcolor="white", resample=Image.BICUBIC)
         mask = Image.new("L", (W, H), 0)
@@ -308,6 +449,8 @@ def render(layout):
         poly = panel_poly(p)
         if not p.get("frameless"):
             d.line(poly + [poly[0]], fill="black", width=10 if p.get("emphasis") else 5, joint="curve")
+        if reader:
+            continue
         if p.get("showpiece"):  # the panel that draws the reader in: a gold inner frame and a tag
             xs_, ys_ = [q[0] for q in poly], [q[1] for q in poly]
             d.rectangle((min(xs_) + 9, min(ys_) + 9, max(xs_) - 9, max(ys_) - 9), outline=(215, 160, 0), width=5)
@@ -323,15 +466,24 @@ def render(layout):
         if not who and isinstance(b.get("speaker"), int):
             names = names_of(by_index.get(b.get("panel"), {}))
             who = names[b["speaker"] - 1] if 0 < b["speaker"] <= len(names) else None
-        line = cast_colour(who) if who in CAST else "black"
+        line = cast_colour(who) if not reader and who in CAST else "black"
+        if reader:
+            reader_tail(d, b, box, speakers.get(b.get("panel"), []))
+            if not text_segments(b):
+                print(f"コマ{b.get('panel')}に本文のない吹き出しがあります。", file=sys.stderr)
         if b.get("kind") == "caption_box":
             d.rectangle(box, fill="white", outline=line, width=4)
         elif b.get("style") == "shout":
             d.polygon(spiky(box), fill="white", outline=line, width=4)
         else:
             d.ellipse(box, fill="white", outline=line, width=4)
-        if b.get("text") and not draw_vertical(img, b):
-            d.rectangle(box, outline=(200, 0, 0), width=3)
+        if b.get("text") and not draw_vertical(img, b, reader):
+            if reader:
+                print(f"コマ{b.get('panel')}の文字が収まりません。文字の大きさは維持しました。", file=sys.stderr)
+            else:
+                d.rectangle(box, outline=(200, 0, 0), width=3)
+    if reader:
+        return img
     f = font(19)
     for p in layout.get("panels", []):
         poly = panel_poly(p)
@@ -461,7 +613,77 @@ def load(path):
     return data if isinstance(data, list) else data.get("proposals", [data])
 
 
+def reader_main():
+    parser = argparse.ArgumentParser(description="採用したネームを注記なしで通読するためのPNGをページ順に作る")
+    parser.add_argument("--reader", action="store_true")
+    parser.add_argument("--out", required=True, help="新規または空の出力フォルダ")
+    parser.add_argument("--display-width", type=int, default=390, help="縮小版の幅。既定は390px")
+    parser.add_argument("--page-numbers", help="部分出力時のページ番号。例 1,3,5")
+    parser.add_argument("pages", nargs="+", help="読ませる順の提案JSON")
+    args = parser.parse_args()
+    numbers = range(1, len(args.pages) + 1)
+    if args.page_numbers is not None:
+        parts = [value.strip() for value in args.page_numbers.split(",")]
+        if len(parts) != len(args.pages) or not all(value.isdecimal() for value in parts):
+            parser.error("--page-numbers に入力と同じ数のページ番号をカンマ区切りで指定してください。")
+        numbers = [int(value) for value in parts]
+        if numbers[0] < 1 or any(a >= b for a, b in zip(numbers, numbers[1:])):
+            parser.error("--page-numbers は1以上の整数で、重複のない昇順にしてください。")
+    if not 1 <= args.display_width < W:
+        parser.error(f"縮小幅は1〜{W - 1}pxで指定してください。")
+    if os.path.exists(args.out) and (not os.path.isdir(args.out) or os.listdir(args.out)):
+        parser.error(f"新規または空の出力フォルダを指定してください。{args.out}")
+    layouts, cast, assets = [], {}, {}
+    for path in args.pages:
+        with open(path, encoding="utf-8-sig") as source:
+            data = json.load(source)
+        if isinstance(data, list):
+            data = {"proposals": data}
+        proposals = data.get("proposals", [data])
+        adopted = data.get("adopted", 1 if len(proposals) == 1 else None)
+        if type(adopted) is not int or not 1 <= adopted <= len(proposals):
+            parser.error(f"{path} の adopted に採用案の番号（1〜{len(proposals)}）が必要です。")
+        layout = proposals[adopted - 1]
+        if not layout.get("panels"):
+            parser.error(f"{path} の採用案にコマがありません。")
+        layouts.append(layout)
+        for name in data.get("cast") or []:
+            cast.setdefault(name, HAIR[len(cast) % len(HAIR)])
+        for panel in layout["panels"]:
+            try:
+                check_visuals(panel, assets)
+            except ValueError as exc:
+                parser.error(f"{path} の{exc}")
+            for name in names_of(panel) or panel.get("figure_names") or []:
+                if name:
+                    cast.setdefault(name, HAIR[len(cast) % len(HAIR)])
+    if not any(os.path.isfile(path) for path in JP_FONTS):
+        print("日本語フォントが見つかりません。文字の欠けや代替表示がないか確認してください。", file=sys.stderr)
+    display = os.path.join(args.out, "display")
+    os.makedirs(display)
+    width = args.display_width
+    for number, layout in zip(numbers, layouts):
+        filename = f"page-{number:03d}.png"
+        print(f"{filename} を作成中", file=sys.stderr)
+        for panel in layout["panels"]:
+            if not panel.get("visuals"):
+                continue
+            poly = panel_poly(panel)
+            xs, ys = zip(*poly)
+            short = min(max(xs) - min(xs), max(ys) - min(ys)) * width / W
+            for i, item in enumerate(panel.get("visuals", []), 1):
+                if short * item.get("size", 0.6) < (40 if item.get("mark") else 20):
+                    print(f"コマ{panel.get('index')} の visuals の{i}件目が縮小版で小さくなります。"
+                          "形や印を見分けられるか確認してください。", file=sys.stderr)
+        page = render(layout, reader_cast=cast, reader_assets=assets)
+        page.save(os.path.join(args.out, filename))
+        page.resize((width, round(H * width / W)), Image.LANCZOS).save(os.path.join(display, filename))
+    print(f"通読用ネームを{len(layouts)}ページ作成しました。{args.out}（縮小版は display）")
+
+
 def main():
+    if "--reader" in sys.argv[1:]:
+        return reader_main()
     args = [a for a in sys.argv[1:] if a != "--sheet"]
     sheet = "--sheet" in sys.argv
     out, files = args[-1], args[:-1]
