@@ -82,7 +82,7 @@ APIキーの追加設定は不要です。現在のCodexセッションで画像
 
 ### C. PixAI APIを使う場合
 
-同梱の `scripts/pixai_api.py`・`scripts/pixai_compose.py`・`scripts/pixai_batch.py` で、キーの読込・認証確認・要求の組み立て・一括生成・取得し直し（`fetch`）・採用・ページの組み直しができます。設定と機能（公式15モデル・LoRA・画風プリセット35種・mode・参照画像）は [PixAI APIの接続手順](knowledge/pixai-api.md) と [PixAIでの制作手順](knowledge/pixai-composed-production.md) を参照してください。
+同梱の `scripts/pixai_api.py`・`scripts/pixai_compose.py`・`scripts/pixai_batch.py` で、キーの読込・認証確認・要求の組み立て・一括生成・取得し直し（`fetch`）・採用・ページの組み直しができます。設定と機能（公式17モデル・LoRA・画風プリセット35種・mode・参照画像）は [PixAI APIの接続手順](knowledge/pixai-api.md) と [PixAIでの制作手順](knowledge/pixai-composed-production.md) を参照してください。
 
 通常のテキストからの要求作成や認証確認はPython 3.10以上の標準ライブラリで動作します。**i2i・インペイントの要求作成**では元画像・マスクの寸法確認に `Pillow` が必要です。WebP/JPEG応答のPNG変換、マスク作成、ページPNGビルドにも `Pillow` を使います。PSD出力は上記の共通条件に従います。
 

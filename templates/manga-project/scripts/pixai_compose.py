@@ -16,7 +16,9 @@
 モデル（--model。既定は .env.pixai の PIXAI_MODEL、なければ tsubaki2）
   名前は config/pixai-models.json の一覧（PixAIの公式モデル。--list-models で表示）。主なもの:
   tsubaki2  Tsubaki.2（DiT）。mode（lite・standard・pro・ultra）と画風プリセット（--style-preset）が使える
-  tsubaki3  Tsubaki.3（DiT）。mode は pro で受理・standard は拒否を確認（既定 pro）。lite・ultra は未確認
+  tsubaki3  Tsubaki.3（DiT）。mode は pro・ultra を受理・standard・lite は拒否を確認（既定 pro）
+  tsubaki3-5  Tsubaki 3.5（DiT）。mode pro（既定）。--model-focus male|female が使える。画風プリセットは無視されるため --style-custom で指定する
+  tsubaki3-5-flash  Tsubaki 3.5 Flash（DiT）。mode と除外は送らない。--model-focus が使える。画風プリセットは効かない
   haruka2   Haruka v2（SDXL）。--sampler・--steps・--cfg-scale が使える
   hoshino2  Hoshino v2（SDXL）
   一覧にないモデルは scripts/pixai_models.py add でモデルページのURLから登録するか、
@@ -285,6 +287,13 @@ def compose(root: Path, opts: argparse.Namespace, raw_chars: list[dict]) -> tupl
     if (opts.mode and not api.supports(model_id, kind, "mode")) or \
             ((opts.style_preset or opts.style_custom) and not api.supports(model_id, kind, "style")):
         raise ComposeError("mode・画風プリセットは Tsubaki.2・Tsubaki.3 系だけで使えます（他のモデルでは mode が拒否され、style は無視される）。")
+    if opts.style_preset and not api.supports(model_id, kind, "stylePreset"):
+        raise ComposeError(f"{label} では画風プリセット（--style-preset）が無視されます（実測）。"
+                           "画風は --style-custom に文で書くか、--style でプロンプトに足してください。")
+    if opts.model_focus and v1:
+        raise ComposeError("--model-focus は v2（テキストからの生成）だけで使えます。i2i・参照画像等の v1 とは併用できません。")
+    if opts.model_focus and model_id in api.MODELS_BY_ID and not api.supports(model_id, kind, "modelFocus"):
+        raise ComposeError(f"{label} は --model-focus に対応していません（Tsubaki 3.5・Tsubaki 3.5 Flash だけ）。")
     if kind == "dit" and (opts.sampler or opts.steps or opts.cfg_scale):
         notes.append("sampling（--sampler・--steps・--cfg-scale）はSDXL・SD v1だけで有効（公式）。Tsubaki系では効かない可能性がある")
     sampling = {k: v for k, v in (("method", opts.sampler), ("steps", opts.steps), ("cfgScale", opts.cfg_scale)) if v is not None}
@@ -304,6 +313,8 @@ def compose(root: Path, opts: argparse.Namespace, raw_chars: list[dict]) -> tupl
             body["style"] = {"type": "preset", "key": opts.style_preset}
         elif opts.style_custom:
             body["style"] = {"type": "custom", "custom": opts.style_custom}
+        if opts.model_focus:
+            body["modelFocus"] = opts.model_focus
         if loras:
             body["loras"] = loras
         if sampling:
@@ -400,6 +411,8 @@ def parse_args(argv: list[str]):
     quality.add_argument("--no-quality-tags", action="store_true", help="品質タグを付けない")
     parser.add_argument("--style-preset", help="画風プリセット（Tsubaki系のみ。--list-styles で一覧）")
     parser.add_argument("--style-custom", help="画風の文をプロンプトの前に差し込む（Tsubaki系のみ。上級者向け）")
+    parser.add_argument("--model-focus", choices=api.MODEL_FOCUS,
+                        help="Tsubaki 3.5系の Model Focus（male＝男性キャラ向け、female＝女性キャラ向け。省略で既定）。v2だけ")
     parser.add_argument("--mode", choices=api.MODES, help="Tsubaki.2・Tsubaki.3 系の推論の段階（既定はモデルの一覧の default_mode。Tsubaki.2 は standard、Tsubaki.3 は pro）")
     parser.add_argument("--lora", action="append", help="LoRA。ID[:重み[:トリガー語]]（IDは数字か ${PIXAI_LORA_…}）。v2は会員でない場合3件・会員15件まで、v1は最大3件")
     parser.add_argument("--aspect-ratio", help="縦横比（" + "・".join(api.RESOLUTIONS) + "）。既定は generationCanvas に最も近い比")
@@ -474,7 +487,8 @@ def main(argv=None) -> int:
             print("除外: " + body.get("negativePrompt", "（なし。サーバーの既定）"))
             width, height = api.RESOLUTIONS[body["aspectRatio"]][api.SIZES.index(body["size"])]
             print(f"設定: {body['aspectRatio']} {body['size']}（{width}×{height}px） / {body['batchSize']}枚 / seed {body['seed']}"
-                  + (f" / mode {body['mode']}" if "mode" in body else "") + (f" / style {json.dumps(body['style'], ensure_ascii=False)}" if "style" in body else "")
+                  + (f" / mode {body['mode']}" if "mode" in body else "")
+                  + (f" / modelFocus {body['modelFocus']}" if "modelFocus" in body else "") + (f" / style {json.dumps(body['style'], ensure_ascii=False)}" if "style" in body else "")
                   + (f" / LoRA {json.dumps(body['loras'], ensure_ascii=False)}" if "loras" in body else ""))
         else:
             params = request["parameters"]

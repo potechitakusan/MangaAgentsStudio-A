@@ -1,0 +1,739 @@
+{
+  "schema_version": 1,
+  "generated_on": "2026-12-21",
+  "note_ja": "PixAIの Tsubaki 3.5（2026-12-18公開）の閲覧見本。Model Focus 3種（既定・male・female）と、公式の画風プリセット35種に寄せて書いた自由記述の画風（style.custom）35種を、Tsubaki.2 版（resources/pixai-model-samples/）と同じプロンプト・seedで各１枚生成した。Tsubaki 3.5 では公式プリセット（style.preset）が無視されることを実測で確認した。",
+  "samples": [
+    {
+      "id": "tsubaki3-5",
+      "kind": "基準",
+      "title": "Tsubaki 3.5 / 基準",
+      "image": "previews/tsubaki3-5.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": null,
+      "description": "Tsubaki 3.5（DiT）・画風指定なし・modelFocus なし（Default）。v2・2:3・1k（848×1280px）・mode pro。2026-12-21に生成した１枚で、モデルの絵柄の参考です。 銀髪のショート・猫の手のポーズの膝上。木漏れ日の並木道、明るいアニメ塗り",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--model tsubaki3-5"
+    },
+    {
+      "id": "tsubaki3-5-focus-male",
+      "kind": "基準",
+      "title": "Tsubaki 3.5 / Model Focus male",
+      "image": "previews/tsubaki3-5-focus-male.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": "male",
+      "style": null,
+      "description": "Tsubaki 3.5（DiT）・画風指定なし・modelFocus male。v2・2:3・1k（848×1280px）・mode pro。2026-12-21に生成した１枚で、モデルの絵柄の参考です。 ピンクの長髪・肩にかばん・街灯のある公園の小道。人物は女の子のまま、顔立ちと構図が変わった",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--model tsubaki3-5 --model-focus male"
+    },
+    {
+      "id": "tsubaki3-5-focus-female",
+      "kind": "基準",
+      "title": "Tsubaki 3.5 / Model Focus female",
+      "image": "previews/tsubaki3-5-focus-female.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": "female",
+      "style": null,
+      "description": "Tsubaki 3.5（DiT）・画風指定なし・modelFocus female。v2・2:3・1k（848×1280px）・mode pro。2026-12-21に生成した１枚で、モデルの絵柄の参考です。 金髪の長髪・赤い目・ベンチの前で両手の猫の手のポーズ。目が大きく、より萌え寄りの顔",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--model tsubaki3-5 --model-focus female"
+    },
+    {
+      "id": "custom-anime-watercolor-impasto",
+      "kind": "画風（custom）",
+      "title": "Watercolor Glow風（anime-watercolor-impasto）",
+      "image": "previews/custom-anime-watercolor-impasto.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "anime illustration, soft watercolor washes with thick impasto highlights, warm natural light, painterly texture\r"
+      },
+      "description": "公式プリセット「Watercolor Glow」（anime-watercolor-impasto）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"anime illustration, soft watercolor washes with thick impasto highlights, warm natural light, painterly texture\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-art-crayon",
+      "kind": "画風（custom）",
+      "title": "Art Crayon風（art-crayon）",
+      "image": "previews/custom-art-crayon.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "crayon drawing, waxy crayon strokes and paper grain, soft pastel colors, hand-drawn texture\r"
+      },
+      "description": "公式プリセット「Art Crayon」（art-crayon）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。 画面全体はクレヨン調になったが、人物がクレヨンで絵を描く場面にもなった（画材の語が持ち物・動作に出やすい）。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"crayon drawing, waxy crayon strokes and paper grain, soft pastel colors, hand-drawn texture\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-bold-line-soft-color",
+      "kind": "画風（custom）",
+      "title": "Glint & Gloom風（bold-line-soft-color）",
+      "image": "previews/custom-bold-line-soft-color.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "bold dark outlines, soft muted coloring, dramatic shadows, glint and gloom contrast\r"
+      },
+      "description": "公式プリセット「Glint & Gloom」（bold-line-soft-color）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"bold dark outlines, soft muted coloring, dramatic shadows, glint and gloom contrast\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-chibi",
+      "kind": "画風（custom）",
+      "title": "Chibi風（chibi）",
+      "image": "previews/custom-chibi.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "chibi, super deformed"
+      },
+      "description": "公式プリセット「Chibi」（chibi）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"chibi, super deformed\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-classic-japanese",
+      "kind": "画風（custom）",
+      "title": "Classic Anime風（classic-japanese）",
+      "image": "previews/custom-classic-japanese.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "classic 2000s anime style, clean cel shading, crisp lineart, bright natural colors\r"
+      },
+      "description": "公式プリセット「Classic Anime」（classic-japanese）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"classic 2000s anime style, clean cel shading, crisp lineart, bright natural colors\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-clean-flat-illustration",
+      "kind": "画風（custom）",
+      "title": "Clean Flat-Illustration風（clean-flat-illustration）",
+      "image": "previews/custom-clean-flat-illustration.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "clean flat illustration, fine thin lineart, flat muted colors, minimal shading\r"
+      },
+      "description": "公式プリセット「Clean Flat-Illustration」（clean-flat-illustration）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"clean flat illustration, fine thin lineart, flat muted colors, minimal shading\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-colored-pencil-grain",
+      "kind": "画風（custom）",
+      "title": "Chromatic Pencil風（colored-pencil-grain）",
+      "image": "previews/custom-colored-pencil-grain.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "colored pencil drawing, visible pencil strokes, paper grain texture, soft hatching\r"
+      },
+      "description": "公式プリセット「Chromatic Pencil」（colored-pencil-grain）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。 人物が色鉛筆で絵を描く場面になった（画材の語が持ち物・動作に出やすい）。画面の色鉛筆の質感は弱め。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"colored pencil drawing, visible pencil strokes, paper grain texture, soft hatching\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-cool-warm-oil-contrast",
+      "kind": "画風（custom）",
+      "title": "Seasonal Glow風（cool-warm-oil-contrast）",
+      "image": "previews/custom-cool-warm-oil-contrast.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "oil painting, cool teal shadows against warm golden light, visible brushstrokes, seasonal glow\r"
+      },
+      "description": "公式プリセット「Seasonal Glow」（cool-warm-oil-contrast）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"oil painting, cool teal shadows against warm golden light, visible brushstrokes, seasonal glow\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-desaturated-cool",
+      "kind": "画風（custom）",
+      "title": "Cool Softlight風（desaturated-cool）",
+      "image": "previews/custom-desaturated-cool.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "desaturated cool palette, pale blue and grey tones, soft diffused light\r"
+      },
+      "description": "公式プリセット「Cool Softlight」（desaturated-cool）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"desaturated cool palette, pale blue and grey tones, soft diffused light\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-flat-anime-pastel",
+      "kind": "画風（custom）",
+      "title": "Pastel Flat風（flat-anime-pastel）",
+      "image": "previews/custom-flat-anime-pastel.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "flat anime coloring, pastel palette, simple soft shading, light airy tones\r"
+      },
+      "description": "公式プリセット「Pastel Flat」（flat-anime-pastel）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"flat anime coloring, pastel palette, simple soft shading, light airy tones\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-glossy-glass-anime",
+      "kind": "画風（custom）",
+      "title": "Glassy Anime風（glossy-glass-anime）",
+      "image": "previews/custom-glossy-glass-anime.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "glossy anime style, shiny glass-like highlights, sparkling eyes, vivid saturated colors\r"
+      },
+      "description": "公式プリセット「Glassy Anime」（glossy-glass-anime）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"glossy anime style, shiny glass-like highlights, sparkling eyes, vivid saturated colors\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-grey-blocks-lineless",
+      "kind": "画風（custom）",
+      "title": "Grey Wash風（grey-blocks-lineless）",
+      "image": "previews/custom-grey-blocks-lineless.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "lineless painting, grey tonal color blocks, muted grey wash, soft edges\r"
+      },
+      "description": "公式プリセット「Grey Wash」（grey-blocks-lineless）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"lineless painting, grey tonal color blocks, muted grey wash, soft edges\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-hard-line-monochrome-accent",
+      "kind": "画風（custom）",
+      "title": "Sharp Ink風（hard-line-monochrome-accent）",
+      "image": "previews/custom-hard-line-monochrome-accent.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "monochrome ink drawing, hard sharp black lines, screentone shading, limited color accent\r"
+      },
+      "description": "公式プリセット「Sharp Ink」（hard-line-monochrome-accent）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"monochrome ink drawing, hard sharp black lines, screentone shading, limited color accent\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-high-contrast-retro-vivid",
+      "kind": "画風（custom）",
+      "title": "Neon Vivid風（high-contrast-retro-vivid）",
+      "image": "previews/custom-high-contrast-retro-vivid.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "retro 90s anime style, high contrast, vivid saturated primary colors, bold cel shading\r"
+      },
+      "description": "公式プリセット「Neon Vivid」（high-contrast-retro-vivid）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"retro 90s anime style, high contrast, vivid saturated primary colors, bold cel shading\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-holographic",
+      "kind": "画風（custom）",
+      "title": "Hyper Pop風（holographic）",
+      "image": "previews/custom-holographic.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "holographic hyper pop style, iridescent rainbow neon colors, glowing gradients\r"
+      },
+      "description": "公式プリセット「Hyper Pop」（holographic）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"holographic hyper pop style, iridescent rainbow neon colors, glowing gradients\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-korean-style",
+      "kind": "画風（custom）",
+      "title": "Polished Manhwa風（korean-style）",
+      "image": "previews/custom-korean-style.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "polished korean webtoon style, semi-realistic soft rendering, glossy refined shading\r"
+      },
+      "description": "公式プリセット「Polished Manhwa」（korean-style）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"polished korean webtoon style, semi-realistic soft rendering, glossy refined shading\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-lineart-watercolor-airy",
+      "kind": "画風（custom）",
+      "title": "Luminous Wash風（lineart-watercolor-airy）",
+      "image": "previews/custom-lineart-watercolor-airy.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "delicate lineart with airy transparent watercolor, bright washed-out light, lots of white space\r"
+      },
+      "description": "公式プリセット「Luminous Wash」（lineart-watercolor-airy）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"delicate lineart with airy transparent watercolor, bright washed-out light, lots of white space\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-low-saturation-expressive-eyes",
+      "kind": "画風（custom）",
+      "title": "Muted & Transparent風（low-saturation-expressive-eyes）",
+      "image": "previews/custom-low-saturation-expressive-eyes.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "low saturation, muted transparent colors, detailed expressive eyes, soft light\r"
+      },
+      "description": "公式プリセット「Muted & Transparent」（low-saturation-expressive-eyes）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。 全体が白っぽく褪せた色になった。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"low saturation, muted transparent colors, detailed expressive eyes, soft light\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-lucid-dreamy",
+      "kind": "画風（custom）",
+      "title": "Lucid Dreamy風（lucid-dreamy）",
+      "image": "previews/custom-lucid-dreamy.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "dreamy ethereal illustration, soft glow, pastel haze, light bloom, floating light particles\r"
+      },
+      "description": "公式プリセット「Lucid Dreamy」（lucid-dreamy）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"dreamy ethereal illustration, soft glow, pastel haze, light bloom, floating light particles\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-luminous-retro-impasto",
+      "kind": "画風（custom）",
+      "title": "Luminous Impasto風（luminous-retro-impasto）",
+      "image": "previews/custom-luminous-retro-impasto.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "retro anime painting, luminous impasto brushwork, deep rich colors, warm rim light\r"
+      },
+      "description": "公式プリセット「Luminous Impasto」（luminous-retro-impasto）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"retro anime painting, luminous impasto brushwork, deep rich colors, warm rim light\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-minimal-flat-color",
+      "kind": "画風（custom）",
+      "title": "Minimal Flat風（minimal-flat-color）",
+      "image": "previews/custom-minimal-flat-color.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "minimal flat colors, simple clean shapes, few shading tones, crisp edges\r"
+      },
+      "description": "公式プリセット「Minimal Flat」（minimal-flat-color）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"minimal flat colors, simple clean shapes, few shading tones, crisp edges\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-modern-oil-glamour",
+      "kind": "画風（custom）",
+      "title": "Modern Glam Anime風（modern-oil-glamour）",
+      "image": "previews/custom-modern-oil-glamour.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "modern glamorous anime, oil painting rendering, glossy skin and hair, rich detailed shading\r"
+      },
+      "description": "公式プリセット「Modern Glam Anime」（modern-oil-glamour）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。 胸元・へその露出が増えた。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"modern glamorous anime, oil painting rendering, glossy skin and hair, rich detailed shading\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-moe-pastel",
+      "kind": "画風（custom）",
+      "title": "Moe Pastel風（moe-pastel）",
+      "image": "previews/custom-moe-pastel.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "moe style, soft pastel pink and lavender palette, big sparkling eyes, gentle blush\r"
+      },
+      "description": "公式プリセット「Moe Pastel」（moe-pastel）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"moe style, soft pastel pink and lavender palette, big sparkling eyes, gentle blush\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-oil-watercolor-blend",
+      "kind": "画風（custom）",
+      "title": "Water-Infused Oil風（oil-watercolor-blend）",
+      "image": "previews/custom-oil-watercolor-blend.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "water-infused oil painting, blend of oil and watercolor, soft bleeding edges, warm sunlight\r"
+      },
+      "description": "公式プリセット「Water-Infused Oil」（oil-watercolor-blend）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"water-infused oil painting, blend of oil and watercolor, soft bleeding edges, warm sunlight\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-painterly-doodle",
+      "kind": "画風（custom）",
+      "title": "Tender Brushstroke風（painterly-doodle）",
+      "image": "previews/custom-painterly-doodle.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "painterly doodle, loose tender brushstrokes, sketchy energetic color, visible paint marks\r"
+      },
+      "description": "公式プリセット「Tender Brushstroke」（painterly-doodle）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。 筆致が荒く、人物の形も崩れやすい。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"painterly doodle, loose tender brushstrokes, sketchy energetic color, visible paint marks\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-paper-watercolor",
+      "kind": "画風（custom）",
+      "title": "Soft Aqueous風（paper-watercolor）",
+      "image": "previews/custom-paper-watercolor.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "traditional watercolor on paper, soft aqueous washes, paper texture, gentle bleeding\r"
+      },
+      "description": "公式プリセット「Soft Aqueous」（paper-watercolor）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"traditional watercolor on paper, soft aqueous washes, paper texture, gentle bleeding\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-pencil-sketch",
+      "kind": "画風（custom）",
+      "title": "Pencil Sketch風（pencil-sketch）",
+      "image": "previews/custom-pencil-sketch.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "graphite pencil sketch, monochrome, rough sketch lines, cross-hatching shading\r"
+      },
+      "description": "公式プリセット「Pencil Sketch」（pencil-sketch）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"graphite pencil sketch, monochrome, rough sketch lines, cross-hatching shading\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-poster-graffiti",
+      "kind": "画風（custom）",
+      "title": "Neon Poster風（poster-graffiti）",
+      "image": "previews/custom-poster-graffiti.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "neon poster art, graffiti street style, thick glowing outlines, spray paint splashes, vivid neon colors\r"
+      },
+      "description": "公式プリセット「Neon Poster」（poster-graffiti）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"neon poster art, graffiti street style, thick glowing outlines, spray paint splashes, vivid neon colors\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-retro-comic-fusion",
+      "kind": "画風（custom）",
+      "title": "Retro Fusion風（retro-comic-fusion）",
+      "image": "previews/custom-retro-comic-fusion.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "retro comic style, heavy black inks, bold shadows, vintage manga linework\r"
+      },
+      "description": "公式プリセット「Retro Fusion」（retro-comic-fusion）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"retro comic style, heavy black inks, bold shadows, vintage manga linework\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-retro-oil-glamour",
+      "kind": "画風（custom）",
+      "title": "Retro Glam Anime風（retro-oil-glamour）",
+      "image": "previews/custom-retro-oil-glamour.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "retro glamorous anime, vintage oil painting, warm nostalgic tones, soft painterly shading\r"
+      },
+      "description": "公式プリセット「Retro Glam Anime」（retro-oil-glamour）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"retro glamorous anime, vintage oil painting, warm nostalgic tones, soft painterly shading\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-retro-tv-anime",
+      "kind": "画風（custom）",
+      "title": "90s Retro-Cell風（retro-tv-anime）",
+      "image": "previews/custom-retro-tv-anime.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "1990s TV anime cel style, retro cel animation colors, simple shading, slightly grainy film look\r"
+      },
+      "description": "公式プリセット「90s Retro-Cell」（retro-tv-anime）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。 90年代アニメの既存の人物を連想させる見た目になりやすい。作品で使うときは意匠を確認する。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"1990s TV anime cel style, retro cel animation colors, simple shading, slightly grainy film look\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-semi-realistic",
+      "kind": "画風（custom）",
+      "title": "Semi-Real風（semi-realistic）",
+      "image": "previews/custom-semi-realistic.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "semi-realistic anime style, realistic proportions and lighting, detailed skin rendering\r"
+      },
+      "description": "公式プリセット「Semi-Real」（semi-realistic）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"semi-realistic anime style, realistic proportions and lighting, detailed skin rendering\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-stable-vaporwave",
+      "kind": "画風（custom）",
+      "title": "Neon Vaporwave風（stable-vaporwave）",
+      "image": "previews/custom-stable-vaporwave.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "vaporwave aesthetic, purple and cyan neon gradients, retro digital glow, glitch accents\r"
+      },
+      "description": "公式プリセット「Neon Vaporwave」（stable-vaporwave）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"vaporwave aesthetic, purple and cyan neon gradients, retro digital glow, glitch accents\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-tinted-sketch",
+      "kind": "画風（custom）",
+      "title": "Tinted Sketch風（tinted-sketch）",
+      "image": "previews/custom-tinted-sketch.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "monochrome sketch with light tint, pencil lineart, subtle wash of color, unfinished drawing look\r"
+      },
+      "description": "公式プリセット「Tinted Sketch」（tinted-sketch）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。 色がごく薄く、ほぼ線画になった。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"monochrome sketch with light tint, pencil lineart, subtle wash of color, unfinished drawing look\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "custom-vintage-collage",
+      "kind": "画風（custom）",
+      "title": "Vintage Collage風（vintage-collage）",
+      "image": "previews/custom-vintage-collage.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "custom",
+        "custom": "vintage collage, cut paper layers, old newspaper and photo scraps, sepia paper texture"
+      },
+      "description": "公式プリセット「Vintage Collage」（vintage-collage）に寄せて書いた自由記述の画風（style.custom）。Tsubaki 3.5・v2・2:3・1k（848×1280px）・mode proで、基準と同じ条件に画風の文だけを足した１枚（2026-12-21）。公式プリセットの中身ではなくキット独自の近似です。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "--style-custom \"vintage collage, cut paper layers, old newspaper and photo scraps, sepia paper texture\"（--model tsubaki3-5）"
+    },
+    {
+      "id": "check-preset-chibi-ignored",
+      "kind": "検証",
+      "title": "参考：公式プリセット chibi は無視される",
+      "image": "previews/check-preset-chibi-ignored.jpg",
+      "model": "Tsubaki 3.5",
+      "modelVersionId": "2084181602237314823",
+      "modelFocus": null,
+      "style": {
+        "type": "preset",
+        "key": "chibi"
+      },
+      "description": "Tsubaki 3.5 に公式プリセット chibi（style.preset）を付けた１枚。基準と画素単位で同一で、プリセットは無視された（2026-12-21）。同じ条件の Tsubaki.3 ではプリセットが効き、Tsubaki 3.5 でも style.custom は効いた。",
+      "prompt": "1girl, solo, cat ears, serafuku, park, masterpiece, best quality",
+      "negative": "text, speech bubble, panel border, watermark",
+      "seed": 20261025,
+      "mode": "pro",
+      "usage": "\"style\": {\"type\": \"preset\", \"key\": \"chibi\"}（Tsubaki 3.5 では無効）"
+    }
+  ]
+}

@@ -125,6 +125,31 @@ class PixaiApiTests(unittest.TestCase):
         _, notes, _ = api.prepare_request_data(self.root, request)
         self.assertTrue(any("使える mode は未確認" in n for n in notes))
 
+    def test_tsubaki35_blocks_ignored_preset_and_checks_model_focus(self):
+        t35 = api.MODELS["tsubaki3-5"]["id"]
+        self.assertEqual(api.default_mode(t35), "pro")
+        with self.assertRaises(api.ClientError):  # 公式プリセットは無視されることを実測（クレジットだけ使う）
+            api.prepare_request_data(self.root, v2(modelVersionId=t35, mode="pro", style={"type": "preset", "key": "chibi"}))
+        request, notes, _ = api.prepare_request_data(self.root, v2(modelVersionId=t35, mode="pro", modelFocus="male",
+                                                                    style={"type": "custom", "custom": "chibi, super deformed"}))
+        self.assertEqual(request["body"]["modelFocus"], "male")
+        self.assertFalse(any("style" in n for n in notes))
+        self.assertIn("modelFocus male", api.summary(request))
+        with self.assertRaises(api.ClientError):  # 公式の値は male・female だけ
+            api.prepare_request_data(self.root, v2(modelVersionId=t35, modelFocus="other"))
+        with self.assertRaises(api.ClientError):  # Tsubaki 3.5 系以外は 422 AUDIENCE_UNAVAILABLE
+            api.prepare_request_data(self.root, v2(modelFocus="female"))
+        with self.assertRaises(api.ClientError):
+            api.prepare_request_data(self.root, v2(modelVersionId=t35, mode="standard"))
+        _, notes, _ = api.prepare_request_data(self.root, v2(style={"type": "preset", "key": "chibi"}))  # Tsubaki.2 は従来どおり
+        self.assertFalse(any("style" in n for n in notes))
+        flash = api.MODELS["tsubaki3-5-flash"]["id"]
+        self.assertIsNone(api.default_mode(flash))
+        self.assertFalse(api.supports(flash, "dit", "stylePreset"))  # 2026-12-22の実測でプリセットが効かない
+        self.assertTrue(api.supports(api.MODELS["tsubaki3"]["id"], "dit", "stylePreset"))  # 指定のないモデルは style に従う
+        self.assertTrue(api.supports(flash, "dit", "modelFocus"))
+        self.assertFalse(api.supports("1234567890", "dit", "modelFocus"))
+
     def test_v1_marks_unverified_and_requires_flag(self):
         Image.new("RGB", (32, 32)).save(self.root / "ref.png")
         request = {"api": "v1", "parameters": {"prompts": "1girl", "modelId": api.MODELS["haruka2"]["id"], "width": 848, "height": 1280,

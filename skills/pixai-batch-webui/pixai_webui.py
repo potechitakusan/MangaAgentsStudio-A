@@ -8,7 +8,7 @@
 できること
   - .env.pixai のキャラクター・絵柄・背景・LoRAの変数（PIXAI_CHAR_・PIXAI_STYLE_・PIXAI_BACKGROUND_・PIXAI_LORA_）の
     表示・編集・追加、templatize
-  - 要求JSON（input/pixai/requests/）の編集。v2 はプロンプト・除外・縦横比・解像度・mode・画風プリセット・LoRA（会員でない場合3件・会員15件まで）・
+  - 要求JSON（input/pixai/requests/）の編集。v2 はプロンプト・除外・縦横比・解像度・mode・画風プリセット・Model Focus・LoRA（会員でない場合3件・会員15件まで）・
     seed・枚数・promptHelper を画面の項目で、v1 は parameters をJSONで。差し替え案の複製、変数展開後の確認
   - 生成（送信なし確認／実行）、完了待ちが途切れた記録の取得し直し（fetch）、候補の比較と採用、最新候補の一括採用
   - ページ構成（input/pages/）・組版指定（input/typeset/）のJSON編集、build（PSDは指定時のみ）、ページ送りの確認
@@ -92,6 +92,9 @@ class Project:
         """画面の選択肢（公式の値）。pixai_api.py の表をそのまま使う。"""
         return {"aspects": list(self.api.RESOLUTIONS), "resolutions": self.api.RESOLUTIONS, "sizes": list(self.api.SIZES),
                 "modes": list(self.api.MODES), "styles": self.api.STYLE_PRESETS, "samplers": list(self.api.SAMPLERS),
+                "focuses": list(self.api.MODEL_FOCUS),
+                "focus_models": [m["id"] for m in self.api.MODELS.values() if m.get("modelFocus")],
+                "no_preset_models": [m["id"] for m in self.api.MODELS.values() if m.get("stylePreset") is False],
                 "models": {m["id"]: f"{m['label']}（{m['type'].upper()}）" for m in self.api.MODELS.values()},
                 "model_types": self.api.MODEL_TYPES}
 
@@ -639,6 +642,7 @@ function v2Editor(raw) { const O = S.options, B = raw.body, kind = O.model_types
   const aspect = sel_(O.aspects, B.aspectRatio), size = sel_(O.sizes, B.size || '1k'), mode = sel_(['', ...O.modes], B.mode);
   const styleKind = sel_(['', 'preset', 'custom'], B.style?.type, {preset: 'プリセット', custom: '自由記述'}), styleKey = sel_(Object.keys(O.styles), B.style?.key, O.styles);
   const styleCustom = h('input', {style: 'width:28em'}); styleCustom.value = B.style?.custom || '';
+  const focus = sel_(['', ...O.focuses], B.modelFocus, {'': '既定', male: '男性キャラ向け', female: '女性キャラ向け'});
   const seed = h('input', {type: 'number', style: 'width:10em'}); seed.value = B.seed ?? '';
   const batch = sel_(['1', '4'], String(B.batchSize || 1)), helper = sel_(['disable', 'enable'], B.promptHelper || 'disable', {disable: '書き換えない', enable: '書き換える'});
   const sampling = h('textarea', {rows: 1}); sampling.value = B.sampling ? JSON.stringify(B.sampling) : '';
@@ -654,6 +658,7 @@ function v2Editor(raw) { const O = S.options, B = raw.body, kind = O.model_types
     b.prompt = prompt.value; if (negative.value.trim()) b.negativePrompt = negative.value; else delete b.negativePrompt;
     b.modelVersionId = model.value.trim(); b.aspectRatio = aspect.value; b.size = size.value; if (mode.value) b.mode = mode.value; else delete b.mode;
     if (styleKind.value === 'preset') b.style = {type: 'preset', key: styleKey.value}; else if (styleKind.value === 'custom') b.style = {type: 'custom', custom: styleCustom.value}; else delete b.style;
+    if (focus.value) b.modelFocus = focus.value; else delete b.modelFocus;
     if (seed.value !== '') b.seed = +seed.value; else delete b.seed; b.batchSize = +batch.value; b.promptHelper = helper.value;
     const L = loras.map(r => { const x = {modelId: r.id.value.trim(), weight: +r.w.value}; if (r.t.value.trim()) x.triggerWords = r.t.value.trim(); return x; }).filter(x => x.modelId);
     if (L.length) b.loras = L; else delete b.loras;
@@ -664,6 +669,8 @@ function v2Editor(raw) { const O = S.options, B = raw.body, kind = O.model_types
     h('div', {class: 'row'}, 'モデル（modelVersionId）', model, h('span', {class: 'muted'}, (O.models[B.modelVersionId] || '既知でないモデル') + (kind ? '' : '・種類不明'))),
     h('div', {class: 'row'}, '縦横比', aspect, '解像度', size, size_, kind === 'sdxl' ? null : ['mode', mode]),
     kind === 'sdxl' ? h('div', {class: 'muted'}, 'mode・画風プリセットはTsubaki系だけで使えます。') : h('div', {class: 'row'}, '画風', styleKind, styleKey, styleCustom),
+    O.no_preset_models.includes(B.modelVersionId) ? h('div', {class: 'muted'}, 'このモデルでは画風プリセットが無視されます（実測）。画風は自由記述で指定してください。') : null,
+    O.focus_models.includes(B.modelVersionId) || B.modelFocus ? h('div', {class: 'row'}, 'Model Focus（modelFocus。Tsubaki 3.5系だけ）', focus) : null,
     h('div', {class: 'muted'}, 'LoRA（会員でない場合3件・会員15件まで。IDはモデルページのURLの最後の数字。重み0〜1）'), loraBox, h('button', {onclick: () => addLora()}, 'LoRAを追加'),
     h('div', {class: 'row'}, 'seed', seed, '枚数', batch, 'promptHelper', helper),
     kind === 'dit' ? null : h('div', {}, h('div', {class: 'muted'}, 'sampling（SDXLのみ。例 {"method": "DPM++ 2M Karras", "steps": 25, "cfgScale": 6}。空で指定なし）'), sampling));

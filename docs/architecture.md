@@ -25,6 +25,7 @@
 | `docs/knowledge/pixai-api.md` | PixAI APIの仕様（出典・確認日）、キー・要求JSON・送信と記録の方針 | 同じ相対パスへコピー |
 | `resources/novelai-style-samples/` | NovelAI画風候補のキット専用閲覧見本 | キットにのみ同梱。新規作品へコピーしない |
 | `resources/pixai-model-samples/` | PixAIの公式モデル15種と画風プリセット35種（Tsubaki.2）を同じプロンプト・seedで比べるキット専用閲覧見本（`index.html`・`catalog.json`・`previews/` のJPEG） | キットにのみ同梱。新規作品へコピーしない |
+| `resources/pixai-model-tsubaki3.5-samples/` | Tsubaki 3.5 の Model Focus 3種と、画風プリセットに寄せた自由記述の画風（`style.custom`）35種を同じ条件で比べるキット専用閲覧見本（`README.md`・`index.html`・`catalog.json`・`previews/` のJPEG）。Tsubaki 3.5 では公式プリセットが無視されることの検証画像を含む | 同上 |
 | `templates/manga-project/OPTION.md` | Web制作を基本とする、用途・好みで選べる初期設定 | 作品ルートへコピー。適用手順は `docs/knowledge/project-options.md` |
 | `templates/manga-project/PRINT-OPTION.md` | 印刷を選んだ場合だけ使う設定・仕様・検証記録 | 作品ルートへコピー。既定は使用しない |
 | `templates/manga-project/config/page-layout.json` | 生成希望・枠配置・最終PNGの寸法、余白・線幅の換算基準と固定指定 | 同じ相対パスへコピー。版2は生成実寸に合わせる。版1の固定寸法も配置処理で読める |
@@ -35,7 +36,7 @@
 | `templates/manga-project/scripts/novelai_compose.py` | NovelAI APIで生成する要求JSONの標準の組み立て。V5が既定、V4.5はユーザー指定時のみ。絵柄・背景・人物別の文・配置ピン・V5の精密参照・生成設定の引数から要求を保存する（通信なし）。i2i等の改造もこれを基にする | 雛形から `scripts/` へコピー。送信・費用確認は `novelai_batch.py`・`novelai_api.py` が行う。Python標準ライブラリで動き、精密参照を指定した要求の確認にはPillowを使う |
 | `templates/manga-project/scripts/novelai_batch.py` | コマ別の要求JSONの送信なしの確認と人間による１件ずつの生成、候補の採用、結果不明の実行記録の確認後の `failed/` への移動、キャラ別プロンプト変数（`.env.novelai` の `NOVELAI_CHAR_*`）の展開、採用画像・配置・組版からのページPNG・PSDの組み直し。人が再実施できる形で残す | 雛形から `scripts/` へコピー。生成は `novelai_api.py`、組版は `typeset_manga.py`、PSDは `export_composed_psd.py` を使う |
 | `templates/manga-project/scripts/pixai_api.py`・`pixai_compose.py`・`pixai_batch.py`・`pixai_models.py`・`pixai_mask.py`・`pixai_edit.py` | PixAIのキー読込・認証確認・１タスク生成（完了待ち・画像保存・taskIdでの取得し直し）、要求JSONの組み立て（LoRA・画風プリセット・mode・v1のi2i・ControlNet・参照画像）、コマ別の一括生成・採用・ページの組み直し、モデルの一覧の表示とモデルページのURLからの登録・LoRAの元モデルの記録（キーを送らない。作品の `config/pixai-loras.json` に１回だけ記録し、送信前の点検に使う）、インペイント用マスクの作成、生成済みのコマからのインペイント・i2iの要求の作成（元の要求の設定を引き継ぐ）。NovelAIのスクリプトとは独立し、互いをimportしない | 雛形から `scripts/` へコピー。認証確認・通常のテキスト要求作成・API通信はPython 3.10以上の標準ライブラリで動く。i2i・インペイント要求の画像寸法確認、マスク作成、PNG変換・ビルドはPillowを使う。固定依存版でのPSD出力はPython 3.12以上とPillow・numpy・psd-toolsが必要。認証情報は配布しない |
-| `templates/manga-project/config/pixai-models.json` | PixAIの公式モデル15種のバージョンID・種類・送れる項目・利用条件・API確認状況（出典・取得日を内部に記載）。`pixai_api.py` が読む | 作品の `config/` へコピー。作品側で `pixai_models.py add` が追記する |
+| `templates/manga-project/config/pixai-models.json` | PixAIの公式モデル17種のバージョンID・種類・送れる項目・利用条件・API確認状況（出典・取得日を内部に記載）。`pixai_api.py` が読む | 作品の `config/` へコピー。作品側で `pixai_models.py add` が追記する |
 | `templates/manga-project/.env.example`・`.env.novelai.example`・`.env.pixai.example` | 設定ファイルの見本。`.env` はAPIキー・URLの共通設定、`.env.novelai`・`.env.pixai` は生成手段ごとのプロンプト変数・補助設定 | 作品ルートへコピー。実値は含めない |
 | `templates/manga-project/scripts/typeset_manga.py` | フキダシ・縦書きセリフ・画中の文字・コマ枠の透明レイヤー組版と、句読点・しっぽ・重なり・読み順等の点検。作画は変更しない | 雛形から `scripts/` へコピー。Pillowを使う。フォントは同梱せず作品の `assets/fonts/` またはOSのフォントを使う |
 | `templates/manga-project/config/novelai-request.example.json` | モデルとプロンプト未設定の生成要求例 | 同じ相対パスへコピー。採用後は作品側で要求JSONを作る |

@@ -207,6 +207,20 @@ class PixaiBatchTests(unittest.TestCase):
             compose.main(["--id", "p03-06", "--model", "haruka2", "--char1-appearance", "a", "--adetailer", "--no-check"])
         self.assertNotIn("negativePrompts", json.loads((self.root / nb.REQUESTS_DIR / "p03-06.json").read_text(encoding="utf-8"))["parameters"])
 
+    def test_compose_tsubaki35_model_focus_and_preset_guard(self):
+        with patch.object(compose, "__file__", str(self.root / "scripts/pixai_compose.py")), redirect_stdout(StringIO()):
+            code = compose.main(["--id", "p04-01", "--model", "tsubaki3-5", "--char1-appearance", "a", "--model-focus", "female",
+                                 "--style-custom", "paper watercolor", "--no-check"])
+        self.assertEqual(code, 0)
+        body = json.loads((self.root / nb.REQUESTS_DIR / "p04-01.json").read_text(encoding="utf-8"))["body"]
+        self.assertEqual((body["mode"], body["modelFocus"], body["style"]), ("pro", "female", {"type": "custom", "custom": "paper watercolor"}))
+        with patch.object(compose, "__file__", str(self.root / "scripts/pixai_compose.py")), redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            self.assertEqual(compose.main(["--id", "p04-02", "--model", "tsubaki3-5", "--char1-appearance", "a", "--style-preset", "chibi"]), 1)
+            self.assertEqual(compose.main(["--id", "p04-03", "--model", "tsubaki2", "--char1-appearance", "a", "--model-focus", "male"]), 1)
+            self.assertEqual(compose.main(["--id", "p04-04", "--model", "tsubaki3-5", "--char1-appearance", "a", "--model-focus", "male",
+                                           "--adetailer"]), 1)  # v1 とは併用しない
+        self.assertFalse((self.root / nb.REQUESTS_DIR / "p04-02.json").exists())
+
     def test_batch_size_defaults_for_rework_and_inpaint(self):
         folder = self.root / nb.CANDIDATES_DIR / "p01-01"
         folder.mkdir(parents=True)

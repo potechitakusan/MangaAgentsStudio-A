@@ -1,4 +1,4 @@
-"""PixAIのモデルの一覧の読込と、モデルページからの登録を、外部通信なしで検証する。"""
+"""PixAIのモデルの一覧の読込と、公式のモデル照会APIからの登録を、外部通信なしで検証する。"""
 
 import json
 from pathlib import Path
@@ -15,37 +15,20 @@ import pixai_api as api
 import pixai_models as pm
 
 
-def page(model: dict, version: dict | None = None) -> str:
-    """turbo-stream（番号で参照し合う配列）でモデルページの埋め込みデータを作る。"""
-    flat = []
-
-    def put(value):
-        index = len(flat)
-        flat.append(None)
-        if isinstance(value, dict):
-            item = {}
-            for key, child in value.items():
-                key_index = len(flat)
-                flat.append(key)
-                item[f"_{key_index}"] = put(child)
-            flat[index] = item
-        elif isinstance(value, list):
-            flat[index] = [put(child) for child in value]
-        else:
-            flat[index] = value
-        return index
-
-    route = {"generationModel": model}
-    if version is not None:
-        route["generationModelVersion"] = version
-    put({"loaderData": {"routes/_app.model": route}})
-    return f"<script>window.__reactRouterContext.streamController.enqueue({json.dumps(json.dumps(flat))});</script>"
+def api_model(kind="MMDIT26B_MODEL", use="COMMERCIAL", version_id="2024383379556065549", **extra):
+    """公式のモデル照会API（GET /v2/generation-model/{id}）の応答。"""
+    usage = ["shareImagesOnline", "personalUses"] + (["commercialUses"] if use == "COMMERCIAL" else [])
+    return {"id": "2024383378759147749", "title": "Sample", "type": kind, "permittedUse": use, "usagePermissions": usage,
+            "nsfwStatus": "not_nsfw", "latestAvailableVersionId": version_id, **extra}
 
 
-def model(kind="MMDIT26B_MODEL", use="COMMERCIAL", version_id="2024383379556065549", **extra):
-    return {"id": "2024383378759147749", "title": "Sample", "type": kind, "permittedUse": use, "isNsfw": False,
-            "extra": {"permissions": {"commercialUses": use == "COMMERCIAL", "shareImagesOnline": True}},
-            "latestAvailableVersion": {"id": version_id, "name": "v1", "status": "available", "extra": {}}, **extra}
+def api_version(version_id="2024383379556065549", model_id="2024383378759147749", **extra):
+    """公式のモデル照会API（GET /v2/generation-model-version/{id}）の応答。"""
+    return {"id": version_id, "modelId": model_id, "name": "v1", "status": "available", "extra": {}, **extra}
+
+
+def info_of(kind="MMDIT26B_MODEL", use="COMMERCIAL", **version):
+    return pm.model_info(api_model(kind, use), api_version(**version))
 
 
 class PixaiModelsTests(unittest.TestCase):
@@ -57,6 +40,8 @@ class PixaiModelsTests(unittest.TestCase):
     def test_bundled_catalog_has_official_models(self):
         self.assertEqual(api.MODELS["tsubaki2"]["id"], "1983308862240288769")
         self.assertEqual(api.MODELS["tsubaki3"]["default_mode"], "pro")
+        self.assertEqual(api.MODELS["tsubaki3-5"]["id"], "2084181602237314823")
+        self.assertFalse(api.MODELS["tsubaki3-5"]["stylePreset"])  # 公式プリセットが無視されることを実測
         self.assertTrue(all(m["commercialUse"] for m in api.MODELS.values()))
         self.assertFalse(api.supports(api.MODELS["tsubaki"]["id"], "dit", "mode"))  # 公式に mode は Tsubaki.2・Tsubaki.3 系だけ
         self.assertTrue(api.supports("1234567890", "dit", "mode"))  # 一覧にないDiTは種類で判断する
@@ -79,26 +64,39 @@ class PixaiModelsTests(unittest.TestCase):
         with self.assertRaises(pm.ModelError):
             pm.parse_url("https://example.com/model/2024383378759147749")
 
-    def test_entry_from_page_by_kind(self):
-        info = pm.model_info(page(model()), None)
+    def test_entry_from_api_by_kind(self):
+        info = info_of()
         self.assertEqual((info["id"], info["pixaiType"]), ("2024383379556065549", "MMDIT26B_MODEL"))
         entry = pm.catalog_entry(info)
-        self.assertEqual((entry["type"], entry["mode"], entry["style"], entry["commercialUse"], entry["api"]), ("dit", True, True, True, "未検証"))
-        entry = pm.catalog_entry(pm.model_info(page(model("SDXL_MODEL", "PERSONAL")), None))
+        self.assertEqual((entry["type"], entry["mode"], entry["style"], entry["commercialUse"], entry["api"], entry["modelFocus"]),
+                         ("dit", True, True, True, "未検証", False))
+        entry = pm.catalog_entry(info_of("SDXL_MODEL", "PERSONAL"))
         self.assertEqual((entry["type"], entry["mode"], entry["commercialUse"]), ("sdxl", False, False))
-        self.assertFalse(pm.catalog_entry(pm.model_info(page(model("DIT7B_MODEL")), None))["mode"])
+        self.assertFalse(pm.catalog_entry(info_of("DIT7B_MODEL"))["mode"])
         with self.assertRaises(pm.ModelError):  # LoRA はモデルとして登録しない
-            pm.catalog_entry(pm.model_info(page(model("LORA")), None))
-        version = {"id": "2024383379556065549", "name": "v1", "status": "available", "extra": {"compatibility": {"negativePrompt": False}}}
-        info = pm.model_info(page(model(), version), "2024383379556065549")
-        self.assertFalse(pm.catalog_entry(info)["negativePrompt"])
-        with self.assertRaises(pm.ModelError):  # URLの版がページにない
-            pm.model_info(page(model()), "2024383379556065549")
+            pm.catalog_entry(info_of("SDXL_LORA"))
+        info = info_of(extra={"compatibility": {"negativePrompt": False}, "capabilities": ["male-characters", "female-characters"]})
+        entry = pm.catalog_entry(info)
+        self.assertFalse(entry["negativePrompt"])
+        self.assertTrue(entry["modelFocus"])  # Tsubaki 3.5 系は capabilities で Model Focus に対応
+        with self.assertRaises(pm.ModelError):  # 版が別のモデルのもの
+            pm.model_info(api_model(), api_version(model_id="1111111111"))
         with self.assertRaises(pm.ModelError):
-            pm.model_info("<html></html>", None)
+            pm.model_info({}, {})
+
+    def test_fetch_model_uses_latest_version_when_url_has_none(self):
+        calls = []
+
+        def fake(path):
+            calls.append(path)
+            return api_model(version_id="2024383379556065549") if path.startswith("generation-model/") else api_version()
+        with patch.object(pm, "fetch_json", side_effect=fake):
+            model, version = pm.fetch_model("2024383378759147749", None)
+        self.assertEqual(calls, ["generation-model/2024383378759147749", "generation-model-version/2024383379556065549"])
+        self.assertEqual(pm.model_info(model, version)["id"], "2024383379556065549")
 
     def test_add_writes_project_catalog_and_main_never_fetches_for_list(self):
-        info = pm.model_info(page(model(version_id="9999999999")), None)
+        info = pm.model_info(api_model(version_id="9999999999"), api_version("9999999999"))
         pm.add(self.root, "sample", info, False)
         catalog = json.loads((self.root / api.MODELS_FILE).read_text(encoding="utf-8"))
         self.assertEqual(catalog["models"]["sample"]["id"], "9999999999")
@@ -109,7 +107,7 @@ class PixaiModelsTests(unittest.TestCase):
         with self.assertRaises(pm.ModelError):
             pm.add(self.root, "Bad Name", info, False)
         self.assertEqual(api.load_models(self.root / api.MODELS_FILE)["sample"]["type"], "dit")
-        with patch.object(pm, "fetch_page") as fetch:
+        with patch.object(pm, "fetch_json") as fetch:
             self.assertEqual(pm.main(["list"]), 0)
         fetch.assert_not_called()
 
@@ -120,12 +118,12 @@ class PixaiLoraRecordTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.root, True)
         (self.root / "project.json").write_text("{}", encoding="utf-8")
 
-    def lora_page(self, base_type, version_id="5555555555", use="PERSONAL"):
-        version = {"id": version_id, "name": "v1", "status": "available", "extra": {"triggerWords": "mio"}, "loraBaseModelType": base_type}
-        return page(model("LORA", use, version_id), version)
+    def lora_api(self, base_type, version_id="5555555555", use="PERSONAL"):
+        return (api_model("SDXL_LORA" if base_type == "SDXL_MODEL" else "LORA", use, version_id),
+                api_version(version_id, extra={"triggerWords": "mio"}, loraBaseModelType=base_type))
 
     def test_records_once_and_checks_base_model(self):
-        fetch = Mock(return_value=self.lora_page("MMDIT26A_MODEL"))
+        fetch = Mock(return_value=self.lora_api("MMDIT26A_MODEL"))
         version_id, record, fetched = pm.lora(self.root, "https://pixai.art/model/2024383378759147749/5555555555", False, fetch)
         self.assertEqual((version_id, record["baseModelType"], record["commercialUse"], fetched), ("5555555555", "MMDIT26A_MODEL", False, True))
         _, _, fetched = pm.lora(self.root, "https://pixai.art/model/2024383378759147749/5555555555", False, fetch)
@@ -138,7 +136,7 @@ class PixaiLoraRecordTests(unittest.TestCase):
         self.assertTrue(any("未確認" in n for n in api.lora_notes(self.root, api.MODELS["tsubaki2"]["id"], ["6666666666"])))
         with self.assertRaises(pm.ModelError):  # モデルのページはLoRAとして記録しない
             pm.lora(self.root, "https://pixai.art/model/2024383378759147749/7777777777", False,
-                    Mock(return_value=page(model(version_id="7777777777"), {"id": "7777777777", "name": "v1", "extra": {}})))
+                    Mock(return_value=(api_model(version_id="7777777777"), api_version("7777777777"))))
 
 
 class PixaiMaskTests(unittest.TestCase):

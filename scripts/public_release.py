@@ -19,6 +19,7 @@ EXTENSIONS = {'.md', '.py', '.ps1', '.json'}
 PANEL_ROOT = 'templates/manga-project/templates/panel-templates'
 NOVELAI_RESOURCE_ROOT = 'resources/novelai-style-samples'
 PIXAI_RESOURCE_ROOT = 'resources/pixai-model-samples'
+PIXAI_TSUBAKI35_RESOURCE_ROOT = 'resources/pixai-model-tsubaki3.5-samples'
 TEMPLATE_REQUIREMENTS = 'templates/manga-project/scripts/requirements-composition.txt'
 TEMPLATE_SAMPLE_ENV = 'templates/manga-project/Sample.env.txt'
 # 作品のエージェントが毎回読む指示の量。Antigravityはルールファイル１個につき24,000バイト
@@ -110,8 +111,9 @@ def public_files(root=ROOT):
                 novelai_resource = (
                     relative_path == f'{NOVELAI_RESOURCE_ROOT}/index.html'
                     or (path.parent.relative_to(root).as_posix() == f'{NOVELAI_RESOURCE_ROOT}/previews' and path.suffix == '.webp')
-                    or relative_path == f'{PIXAI_RESOURCE_ROOT}/index.html'
-                    or (path.parent.relative_to(root).as_posix() == f'{PIXAI_RESOURCE_ROOT}/previews' and path.suffix == '.jpg')
+                    or any(relative_path == f'{pixai_root}/index.html'
+                           or (path.parent.relative_to(root).as_posix() == f'{pixai_root}/previews' and path.suffix == '.jpg')
+                           for pixai_root in (PIXAI_RESOURCE_ROOT, PIXAI_TSUBAKI35_RESOURCE_ROOT))
                 )
                 onomatopoeia_asset = (
                     relative_path == 'templates/manga-project/templates/onomatopoeia/index.html'

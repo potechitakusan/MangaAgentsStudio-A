@@ -1,9 +1,23 @@
 {
   "schema_version": 1,
   "retrieved_on": "2026-10-25",
-  "source": "https://pixai.art/en/@pixai-official/artworks/models（PixAI公式アカウントのモデル一覧ページの埋め込みデータ）、https://platform.pixai.art/en/docs/references/models、実生成の確認（2026-10-25、全15モデルを v2 で各１枚。キットの resources/pixai-model-samples/）",
-  "note_ja": "PixAIの公式モデルのうち、画像生成に使うものだけを載せる（PixAI Edit・Reference Pro はAPI未対応のため除外）。id は API の modelVersionId（モデルページの版のURL末尾）。type はこのキットの点検用の分類（dit・sdxl）、mode・style・negativePrompt は送れるか（公式文書とモデルページの表示）。api は API での受理の確認状況。一覧にないモデルは scripts/pixai_models.py add で作品のこのファイルへ足す。",
+  "source": "https://pixai.art/en/@pixai-official/artworks/models（PixAI公式アカウントのモデル一覧ページの埋め込みデータ）、https://platform.pixai.art/en/docs/references/models、実生成の確認（2026-10-25、全15モデルを v2 で各１枚。キットの resources/pixai-model-samples/）。Tsubaki 3.5・Tsubaki 3.5 Flash は公式のモデル照会API（GET https://api.pixai.art/v2/generation-model-version/{id}）・createImage の文書・実生成の確認（2026-12-21、Tsubaki 3.5 だけ。キットの resources/pixai-model-tsubaki3.5-samples/）から追加",
+  "note_ja": "PixAIの公式モデルのうち、画像生成に使うものだけを載せる（PixAI Edit・Reference Pro はAPI未対応のため除外）。id は API の modelVersionId（モデルページの版のURL末尾）。type はこのキットの点検用の分類（dit・sdxl）、mode・style・negativePrompt は送れるか（公式文書とモデルページの表示）。stylePreset: false は style の custom は効くが公式プリセット（preset）は無視されるモデル（実測）。modelFocus は Model Focus（male・female）を送れるか。api は API での受理の確認状況。一覧にないモデルは scripts/pixai_models.py add で作品のこのファイルへ足す。",
   "models": {
+    "tsubaki3-5": {
+      "label": "Tsubaki 3.5", "modelId": "2084181601578809089", "id": "2084181602237314823", "versionName": "v1",
+      "pixaiType": "MMDIT26B_MODEL", "type": "dit", "mode": true, "style": true, "stylePreset": false, "modelFocus": true,
+      "negativePrompt": true, "commercialUse": true,
+      "modes_accepted": ["pro"], "modes_rejected": ["standard", "lite"], "default_mode": "pro",
+      "api": "実生成で確認（v2、mode pro を受理。modelFocus male・female を受理。style の custom は効き、公式プリセット（preset）は無視された（基準と画素単位で同一）。standard・lite の422 と ultra は公式文書の記載で未確認。1k１枚 約30〜100秒）", "checked_on": "2026-12-21",
+      "strengths_ja": "2026-12-18公開の最新の公式DiT。Model Focus（male・female）、読める文字、マンガのページ、2K出力。Tsubaki.3 のLoRAが使える。画風は --style-custom かプロンプトで指定する（公式プリセットは効かない）"
+    },
+    "tsubaki3-5-flash": {
+      "label": "Tsubaki 3.5 Flash", "modelId": "2088487251321012055", "id": "2088487252071792482", "versionName": "v1",
+      "pixaiType": "MMDIT26B_MODEL", "type": "dit", "mode": true, "style": true, "stylePreset": false, "modelFocus": true, "negativePrompt": false, "commercialUse": true,
+      "api": "実生成で確認（v2、mode と除外なしで受理。modelFocus male を受理。公式プリセット（preset）の chibi はちびキャラにならず、基準とほぼ同じ構図だった。style の custom（chibi, super deformed）はちびキャラになった。mode を送った場合は未確認。1k１枚 約10〜30秒）", "checked_on": "2026-12-22",
+      "strengths_ja": "Tsubaki 3.5 の高速版。除外（negativePrompt）は非対応。画風は --style-custom かプロンプトで指定する（公式プリセットは効かない）"
+    },
     "tsubaki3": {
       "label": "Tsubaki.3", "modelId": "2024383378759147749", "id": "2024383379556065549", "versionName": "v1",
       "pixaiType": "MMDIT26B_MODEL", "type": "dit", "mode": true, "style": true, "negativePrompt": true, "commercialUse": true,

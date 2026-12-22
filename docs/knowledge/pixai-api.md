@@ -49,13 +49,13 @@ python -X utf8 scripts/pixai_api.py status
 | 項目 | 内容 |
 | --- | --- |
 | 接続先・認証 | `https://api.pixai.art`（v2 の基準URLは `https://api.pixai.art/v2`）、全要求に `Authorization: Bearer <key>`。モデル照会・インペイントの制限・色のパレットの一覧はキーなしでも使える |
-| v2 生成 | `POST /v2/image/create`。必須は `modelVersionId`・`prompt`。任意：`negativePrompt`、`aspectRatio`（`1:1`・`2:3`・`3:2`・`3:4`・`4:3`・`3:5`・`5:3`・`9:16`・`16:9`・`1:3`・`3:1`、既定 `1:1`）、`size`（`1k`・`1.5k`、既定 `1k`）、`mode`（`lite`・`standard`・`pro`・`ultra`。Tsubaki.2・Tsubaki.3 だけ。他のモデルでは `400 INVALID_ARGUMENT`）、`style`（`{"type": "preset", "key": …}` 35種 か `{"type": "custom", "custom": …}`。Tsubaki.2・Tsubaki.3 系だけ、他では無視）、`loras`（**会員でない場合3件、会員15件まで**。超えると `403 LORA_NUM_EXCEEDED`。`modelId`＝LoRAのバージョンID、`weight` 0〜1・既定1、`triggerWords` 省略時はモデルの既定）、`seed`、`batchSize`（1か4、既定1）、`sampling`（`method`・`steps` 1〜100・`cfgScale`。SDXL・SD v1 だけ）、`promptHelper`（`enable`・`disable`、**既定は enable**＝送信前にプロンプトを書き換える）、`callbackUrl`。`modelId` は非推奨。`prompt` は Tsubaki.2・Tsubaki.3 で10,000字、ほかのモデルで4,096字まで（`negativePrompt` は4,096字まで） |
+| v2 生成 | `POST /v2/image/create`。必須は `modelVersionId`・`prompt`。任意：`negativePrompt`、`aspectRatio`（`1:1`・`2:3`・`3:2`・`3:4`・`4:3`・`3:5`・`5:3`・`9:16`・`16:9`・`1:3`・`3:1`、既定 `1:1`）、`size`（`1k`・`1.5k`、既定 `1k`）、`mode`（`lite`・`standard`・`pro`・`ultra`。Tsubaki.2・Tsubaki.3・Tsubaki 3.5 系だけ。Tsubaki 3.5 は `pro`・`ultra`。他のモデルでは `400 INVALID_ARGUMENT`）、`style`（`{"type": "preset", "key": …}` 35種 か `{"type": "custom", "custom": …}`。Tsubaki.2・Tsubaki.3 系だけ、他では無視。**Tsubaki 3.5 では preset が無視され、custom は効く**＝2026-12-21の実測、下の「[モデルの確認結果](#model-results)」）、`modelFocus`（`male`・`female`。Tsubaki 3.5・Tsubaki 3.5 Flash だけ。省略で既定。テキストからの生成だけで、対応しないモデルや `contextImages` との併用は `422 AUDIENCE_UNAVAILABLE`。2026-12-21の公式文書）、`loras`（**会員でない場合3件、会員15件まで**。超えると `403 LORA_NUM_EXCEEDED`。`modelId`＝LoRAのバージョンID、`weight` 0〜1・既定1、`triggerWords` 省略時はモデルの既定）、`seed`、`batchSize`（1か4、既定1）、`sampling`（`method`・`steps` 1〜100・`cfgScale`。SDXL・SD v1 だけ）、`promptHelper`（`enable`・`disable`、**既定は enable**＝送信前にプロンプトを書き換える）、`callbackUrl`。`modelId` は非推奨。`prompt` は Tsubaki.2・Tsubaki.3 で10,000字、ほかのモデルで4,096字まで（`negativePrompt` は4,096字まで） |
 | v2 参照画像（キット未対応） | `POST /v2/image/create` の `contextImages`：media ID を0～3件（完了したタスクの `outputs.mediaIds` か、v2 の画像登録で得たID）。**Tsubaki.3（`2024383379556065549`）だけ**。ほかのモデルは `400 BAD_REQUEST`。各辺4000px未満。プロンプトでは `contextImages` の順に `image1`・`image2`・`image3` と呼ぶ。参照と同じ縦横比で頼む（縦長の参照で `3:2` を頼むと、幅の半分以上が空白の帯になった例を公式が示している）。公式の例に「Consistent Characters」がある |
 | v2 色のパレット（キット未対応） | `POST /v2/image/create` の `colorPalette`。`GET /v2/color-palettes/presets` のプリセットを丸ごと送り、`"source": "preset"` を足す。**Tsubaki.3 だけ**、ほかのモデルは `400 BAD_REQUEST` |
 | v2 タスク照会（キット未対応） | `GET /v2/task/{id}`。`status` は `waiting`・`running`・`completed`・`cancelled`・`failed`。画像は `outputs.mediaIds`・`outputs.mediaUrls`（取得できない画像は `null`）。`paidQuota` にそのタスクで消費したクレジットが出る。作成直後は一瞬 `404` を返すことがあり、公式は照会を続けるよう案内している |
 | v2 画像登録（キット未対応） | `POST /v2/media/image/upload-url` → 返った `uploadUrl` へ画像の本体を `PUT`（multipartは不可）→ `POST /v2/media/image/register`（`externalId`）の応答の `id` が media ID。登録直後は `width`・`height` が0のことがある |
 | v2 インペイント（キット未対応） | `POST /v2/gen-task/inpaint`（`modelPreset` は必須、例は `"v1"`）。寸法の制限は `GET /v2/gen-task/inpaint/constraints`（512〜2048px、32px刻み、4,194,304画素まで）。キットの `pixai_edit.py` は、公式文書にない v1 の項目（下記）を使っている |
-| モデル・LoRAの照会（キット未対応） | `GET /v2/generation-model/search`・`/v2/generation-model/{id}`・`/v2/generation-model/{modelId}/versions`・`/v2/generation-model-version/{id}`・`/v2/generation-model/{modelVersionId}/size-config`。キーなしでも使える（キーなしの検索は表示の制限が強い）。キットの `pixai_models.py` は、公式APIではないモデルページの埋め込みデータを読んでいる |
+| モデル・LoRAの照会 | `GET /v2/generation-model/search`・`/v2/generation-model/{id}`・`/v2/generation-model/{modelId}/versions`・`/v2/generation-model-version/{id}`・`/v2/generation-model/{modelVersionId}/size-config`。キーなしでも使える（キーなしの検索は表示の制限が強い）。キットの `pixai_models.py` は `/v2/generation-model/{id}` と `/v2/generation-model-version/{id}` をキーなしで使う（2026-12-21から。それまでのモデルページの埋め込みデータは形式が変わって読めなくなった） |
 | 費用 | タスクの作成時に課金し、失敗したタスクは返金する。残高不足は `403 INSUFFICIENT_BALANCE`。残高を照会するAPIはない |
 | LoRAの学習 | 公式APIに学習・データセットの経路はない（OpenAPI仕様の18経路に含まれない） |
 | v1 生成 | `POST /v1/task`。`{"parameters": {…}, "callbackUrl"}`。`parameters` の公式項目：`prompts`（4096字以内。丸括弧の強調に対応、角括弧・波括弧は非対応）、`modelId`、`width`・`height`（512〜1280）、`lora`（`{バージョンID: 重み}`、maxProperties 3。説明文には「最大10」ともある）、`batchSize`（1〜4）、`inferenceProfile`、`modelStyle`（`key`・`custom`・`styleKeyRef`）、`enableTile`（元画像があり upscale > 1 のとき）、`upscale`（Hires Fix。長辺2048px以内に抑える）、`upscaleSampler`、`enableADetailer`（顔の修正）、`promptHelper`（`{"enable": bool}`）。このページはドキュメントの目次から外れている（URLは有効） |
@@ -64,7 +64,7 @@ python -X utf8 scripts/pixai_api.py status
 | 制限 | `waiting` のタスクは同時に10件まで（`running` は数えない）。要求の頻度の制限はないが、ポーリングは1.5秒に1回以下、再試行は指数バックオフ。PixAI Reference Pro・PixAI Edit・PixAI Edit Lite はAPIでは未対応（開発中）。動画生成は2026-11-22の文書で `POST /v2/frame-video/create`（画像から動画。会員だけ）・`POST /v2/reference-video/create` が追加された（キット未対応） |
 | 保存 | 生成画像は無期限には保存されない。完了後すぐ取得する。API生成は非公開で、公開の生成履歴に出ない |
 | 解像度（v2） | 下表。すべて16の倍数。`1.5k` は長辺1536px |
-| モデル | 推奨：Tsubaki.2（DiT、`1983308862240288769`。プロンプト理解・人体・複数人物の描写が強い）、Haruka v2（SDXL、`1861558740588989558`。安定・手が正確）、Hoshino v2（SDXL、`1954632828118619567`。日本で人気の作風）。サンプラーは3モデルとも Euler a・Euler・LMS・Heun・DPM2 Karras・DPM2 a Karras・DDIM・DPM++ 2M Karras・DPM++ 2S a Karras・DPM++ SDE Karras・DPM++ 2M SDE Karras・Restart。他のモデル・LoRAは `https://pixai.art/model/<モデルID>/<バージョンID>` の最後の数字を使う。Tsubaki.3 は一覧にないが、v2 生成の説明は `mode`・`style` の対象に挙げる。キットは公式モデル15種を収録している（下の「モデルの一覧と追加」） |
+| モデル | 推奨：Tsubaki.2（DiT、`1983308862240288769`。プロンプト理解・人体・複数人物の描写が強い）、Haruka v2（SDXL、`1861558740588989558`。安定・手が正確）、Hoshino v2（SDXL、`1954632828118619567`。日本で人気の作風）。サンプラーは3モデルとも Euler a・Euler・LMS・Heun・DPM2 Karras・DPM2 a Karras・DDIM・DPM++ 2M Karras・DPM++ 2S a Karras・DPM++ SDE Karras・DPM++ 2M SDE Karras・Restart。他のモデル・LoRAは `https://pixai.art/model/<モデルID>/<バージョンID>` の最後の数字を使う。Tsubaki.3 は一覧にないが、v2 生成の説明は `mode`・`style` の対象に挙げる。[models](https://platform.pixai.art/en/docs/references/models) は最新の Tsubaki 3.5（`2084181602237314823`、2026-12-18公開）を載せる。キットは公式モデル17種を収録している（下の「モデルの一覧と追加」） |
 | 権利 | APIで生成した画像の著作権は利用者に帰属（第三者の権利・法令の確認は利用者の責任）。公式モデルの商用利用は承認された利用者に許可、モデルファイルの再配布は禁止。[利用規約](https://pixai.art/terms) |
 
 | 縦横比 | 1k | 1.5k |
@@ -95,13 +95,15 @@ python -X utf8 scripts/pixai_api.py status
 
 ### モデルの一覧と追加（バージョンIDを調べずに使う）
 
-作品の `config/pixai-models.json` に、PixAIの公式モデル15種のバージョンID・種類・送れる項目・利用条件を収録している。`pixai_compose.py --model <名前>` で選ぶだけでよく、利用者がバージョンIDを調べる必要はない。一覧は `python -X utf8 scripts/pixai_models.py list`。
+作品の `config/pixai-models.json` に、PixAIの公式モデル17種のバージョンID・種類・送れる項目・利用条件を収録している。`pixai_compose.py --model <名前>` で選ぶだけでよく、利用者がバージョンIDを調べる必要はない。一覧は `python -X utf8 scripts/pixai_models.py list`。
 
-出典：[PixAI公式アカウントのモデル一覧ページ](https://pixai.art/en/@pixai-official/artworks/models)に埋め込まれたデータ（2026-10-25取得）。公式文書の推奨3モデルのバージョンIDと一致することを確かめた。PixAI Edit・PixAI Reference Pro はAPI未対応のため収録しない。公式モデルはすべて商用可（ページの `permittedUse`）。利用回数はページの表示（2026-10-25）で、Haruka v2 が約2.5億回、Tsubaki.2 が約1.1億回、Haruka・Tsubaki が各3千万回台。
+出典：[PixAI公式アカウントのモデル一覧ページ](https://pixai.art/en/@pixai-official/artworks/models)に埋め込まれたデータ（2026-10-25取得）。公式文書の推奨3モデルのバージョンIDと一致することを確かめた。PixAI Edit・PixAI Reference Pro はAPI未対応のため収録しない。公式モデルはすべて商用可（ページの `permittedUse`）。利用回数はページの表示（2026-10-25）で、Haruka v2 が約2.5億回、Tsubaki.2 が約1.1億回、Haruka・Tsubaki が各3千万回台。Tsubaki 3.5・Tsubaki 3.5 Flash は、公式のモデル照会API（`GET /v2/generation-model-version/{id}`）と [models](https://platform.pixai.art/en/docs/references/models) から追加した（2026-12-21）。
 
 | 名前（`--model`） | モデル | 種類 | mode・画風プリセット | 主な特徴（ページの表示・公式の説明） |
 | --- | --- | --- | --- | --- |
-| `tsubaki3` | Tsubaki.3 | DiT（`MMDIT26B_MODEL`） | 可。既定 mode `pro`（`standard` は拒否） | 最新。色の制御・プロンプトへの追従 |
+| `tsubaki3-5` | Tsubaki 3.5 | DiT（`MMDIT26B_MODEL`） | mode 可（既定 `pro`。`standard`・`lite` は拒否）。**画風プリセットは無視される**（`--style-custom` は効く）。Model Focus（`--model-focus male\|female`）可 | 最新（2026-12-18公開）。読める文字・マンガのページ・2K出力。Tsubaki.3 のLoRAが使える |
+| `tsubaki3-5-flash` | Tsubaki 3.5 Flash | DiT（同上） | mode は送らない。Model Focus 可。**画風プリセットは効かない**（`--style-custom` は効く） | Tsubaki 3.5 の高速版。除外（negativePrompt）は非対応。1枚 約10〜30秒 |
+| `tsubaki3` | Tsubaki.3 | DiT（`MMDIT26B_MODEL`） | 可。既定 mode `pro`（`standard` は拒否） | 色の制御・プロンプトへの追従 |
 | `tsubaki3-flash` | Tsubaki.3 Flash | DiT（同上） | 可（mode は既定で送らない） | 高速版（8ステップ）。除外（negativePrompt）は非対応と表示 |
 | `tsubaki2` | Tsubaki.2 | DiT（`MMDIT26A_MODEL`） | 可。既定 mode `standard` | キットの既定。複数人物・照明・動きのあるポーズ |
 | `tsubaki`・`tsubaki-v1-1`・`tsubaki-flash` | Tsubaki・Tsubaki v1.1・Tsubaki Flash | DiT（`DIT7B_MODEL`） | 不可（公式に Tsubaki.2・Tsubaki.3 系だけ） | 初代の系統。自然文・複数人物 |
@@ -111,23 +113,23 @@ python -X utf8 scripts/pixai_api.py status
 | `otome2` | Otome v2 | SDXL | 不可 | 男性キャラクター向け |
 | `hinata2`・`nagi`・`crystalize`・`eternal` | Hinata v2・Nagi・Crystalize・Eternal | SDXL | 不可 | 画風の再現向け |
 
-APIでの受理と mode は下の「[モデルの確認結果](#model-results)」、各モデルと画風プリセットの絵柄はキット専用の閲覧見本 `resources/pixai-model-samples/index.html`（基本的に同じプロンプトで各１枚）。
+APIでの受理と mode は下の「[モデルの確認結果](#model-results)」、各モデルと画風プリセットの絵柄はキット専用の閲覧見本 `resources/pixai-model-samples/index.html`（基本的に同じプロンプトで各１枚）。Tsubaki 3.5 の Model Focus と、画風プリセットに寄せた自由記述（`--style-custom`）35種は `resources/pixai-model-tsubaki3.5-samples/index.html`。
 
-**一覧にないモデル**（ユーザーが作ったモデル等）は、モデルページのURLから作品の一覧へ登録する。
+**一覧にないモデル**（ユーザーが作ったモデル等）は、モデルページのURLから作品の一覧へ登録する（照会は公式API）。
 
 ```powershell
 python -X utf8 scripts/pixai_models.py info --url https://pixai.art/model/<モデルID>/<バージョンID>   # 表示だけ
 python -X utf8 scripts/pixai_models.py add my-model --url https://pixai.art/model/<モデルID>/<バージョンID>
 ```
 
-- 公開のモデルページを１回取得し、ページに埋め込まれたデータからバージョンID・種類・除外の対応・利用条件（商用・オンライン共有・作者表記）を読む。キーを送らず、ログインせず、クレジットを使わない。版を指定しないURLではページの最新の版を使う。
-- 種類から mode・画風プリセットの可否を決める（`MMDIT26*`＝Tsubaki.2・Tsubaki.3 系だけ可）。登録したモデルの `api` は「未検証」で、mode は既定で送らない。
+- URLのモデルIDと版から、公式のモデル照会API（`GET https://api.pixai.art/v2/generation-model/{id}`・`/v2/generation-model-version/{id}`）を２回まで呼び、バージョンID・種類・除外の対応・Model Focus の対応（版の `capabilities` の `male-characters`・`female-characters`）・利用条件（`permittedUse`・`usagePermissions`）を読む。キーを送らず、ログインせず、クレジットを使わない。版を指定しないURLではモデルの `latestAvailableVersionId` を使う。
+- 種類から mode・画風プリセットの可否を決める（`MMDIT26*`＝Tsubaki.2・Tsubaki.3 系だけ可）。登録したモデルの `api` は「未検証」で、mode は既定で送らない。画風プリセットが実際に効くかは照会では分からない（Tsubaki 3.5 は受理されるが無視された。版の `compatibility.styleKey` は Tsubaki.2 にあり Tsubaki.3 にないが、Tsubaki.3 ではプリセットが効いたため、判断に使わない）。
 - LoRAのページを渡すと、バージョンIDを表示して登録を断る（LoRAは `.env.pixai` の `PIXAI_LORA_…` に書く）。
 - 商用不可のモデルは登録時に注意を表示する。ユーザーが作ったモデルの多くは個人利用のみ（2026-10-25のランキング上位で確認）で、インターネット公開・販売の可否は利用者がモデルページで確かめる。
-- 埋め込みデータはPixAIの公式APIではなく、形式が変わると読めなくなる。読めない場合は、利用者にモデルページで版のタブ（「v1」等）を押したURLを写してもらい、`--model-version-id` と `--model-type dit|sdxl` で指定する。WebFetch等の要約ではバージョンIDが落ちることがある。
+- 照会に失敗した場合（接続制限・非公開のモデル等）は、利用者にモデルページで版のタブ（「v1」等）を押したURLを写してもらい、`--model-version-id` と `--model-type dit|sdxl` で指定する。WebFetch等の要約ではバージョンIDが落ちることがある。
 - 消費クレジットはAPIで照会できない。利用者がPixAIのプロフィールの「Membership & Credits」の使用履歴で確認する（[User Profile](https://support.pixai.art/en/articles/11822651-user-profile)、2026-10-25確認）。
 
-`pixai_api.py` は、一覧の `modes_rejected`（拒否される mode）・`controlnet: false`・`inpaint: false` に当たる要求を送信前に止め、`modes_accepted` にない mode は「未確認」と表示する。
+`pixai_api.py` は、一覧の `modes_rejected`（拒否される mode）・`controlnet: false`・`inpaint: false`・`stylePreset: false`（画風プリセットが無視されるモデルへの preset）・`modelFocus` のないモデルへの `modelFocus` に当たる要求を送信前に止め、`modes_accepted` にない mode は「未確認」と表示する。
 
 v1 の公式文書が `modelStyle`・`inferenceProfile` の説明で触れる `GET /generationModel/{modelVersionId}/style-keys`・`GET /model/{modelId}/version/{versionId}/inference-profiles` は、実キーでの照会がGraphQLの要求を求める400になり使えない（2026-10-25）。スクリプトは使わない。
 
@@ -227,14 +229,18 @@ scripts/pixai_api.pyのkey-status、続いてstatusを実行し、キーの読�
 
 | 項目 | 結果 |
 | --- | --- |
-| 受理 | `config/pixai-models.json` の15種すべて、v2・2:3・1k で受理・完了（mode に非対応のモデルは mode なし、Tsubaki.3 Flash は mode・除外なし） |
+| 受理 | 2026-10-25時点の `config/pixai-models.json` の15種すべて、v2・2:3・1k で受理・完了（mode に非対応のモデルは mode なし、Tsubaki.3 Flash は mode・除外なし） |
 | mode（Tsubaki.3） | `pro`・`ultra` を受理（ultra は pro とほぼ同じ絵）。`standard`・`lite` は `422 INVALID_INPUT unknown inferenceProfile`（タスク未作成） |
 | mode（Tsubaki.3 Flash） | mode なしで受理。`pro` は 422。他の mode は未確認 |
 | mode（Tsubaki.2） | `lite`（standard とほぼ同じ絵）・`standard`・`pro`・`ultra`（どちらも髪が金色・暖色の柔らかい塗りに変わった）をすべて受理 |
 | 生成時間（作成〜完了、1k・1枚） | Tsubaki.3 pro・ultra は1分以上。Tsubaki.2 は lite 約10秒・standard 約20秒・pro と ultra 約50秒。他のモデルは15〜72秒（Haruka v2 約50秒、Tsubaki 約70秒） |
 | 絵柄 | モデルごとに大きく異なる。Tsubaki.3・Tsubaki.3 Flash はほぼ同じ構図。Tsubaki v1.1・Serin・Eternal は背景の公園がほとんど出ず、Tsubaki・Tsubaki Flash も街路寄りだった |
 | 画風プリセット | Tsubaki.2（standard）で35種すべて受理。`flat-anime-pastel` はプロンプトにない頭の上の輪（既存作品を連想させる意匠）を描きやすく、除外に `halo` を入れても出た |
-| 見本 | キット専用の `resources/pixai-model-samples/index.html`（モデル15種・画風プリセット35種。新規作品へはコピーしない） |
+| Tsubaki 3.5（2026-12-21、v2・2:3・1k・pro・同じプロンプトとseed） | mode `pro` で受理・完了（1枚 約30〜100秒）。`modelFocus` の `male`・`female` を受理し、髪色・顔立ち・構図が変わった（プロンプトの `1girl` は女の子のまま）。同じseedでも毎回少し違う絵になる（再実行で画素の平均差 約9） |
+| 画風プリセット（Tsubaki 3.5） | **無視される**。`style.preset` の `chibi`・`anime-watercolor-impasto` は基準と画素単位で同一、他の5種も再実行と同程度の差で画風は変わらなかった（タスクは作られ、クレジットは消費される）。同じ要求の Tsubaki.3 ではちびキャラになり、Tsubaki 3.5 でも `style.custom`（`chibi, super deformed`）はちびキャラになった。公式文書は createImage が「Tsubaki.2・Tsubaki.3 系だけ」、models が「Supported」で食い違う。一覧に `stylePreset: false` を記し、`pixai_api.py`・`pixai_compose.py` は送信前に止める |
+| Tsubaki 3.5 Flash（2026-12-22、v2・2:3・1k・mode と除外なし・同じプロンプトとseed） | 3枚とも受理・完了（1枚 約10〜30秒）。`modelFocus` の `male` を受理し、髪色・構図・持ち物が変わった（`1girl` は女の子のまま）。`style.preset` の `chibi` はちびキャラにならず、基準とほぼ同じ構図・同じ人物だった（画素の平均差 約14。Tsubaki 3.5 の再実行の差 約9と同程度の揺れと見られるが、Flash の再実行は未確認）。`style.custom`（`chibi, super deformed`）はちびキャラになり、画風の文は効いた（1枚）。一覧に `stylePreset: false` を記した。mode を送った場合は未確認 |
+| 自由記述の画風（Tsubaki 3.5） | プリセット35種に寄せた画風の文で35種とも画風が変わった。画材の語（crayon・colored pencil）は、人物が画材で絵を描く場面として出ることがある |
+| 見本 | キット専用の `resources/pixai-model-samples/index.html`（モデル15種・画風プリセット35種）と `resources/pixai-model-tsubaki3.5-samples/index.html`（Tsubaki 3.5 の Model Focus 3種・自由記述の画風35種）。新規作品へはコピーしない |
 
 <a id="unverified-results"></a>
 

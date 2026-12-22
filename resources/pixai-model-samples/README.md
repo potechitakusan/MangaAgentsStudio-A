@@ -7,6 +7,7 @@
 - 1枚ずつの比較なので、安定した傾向の保証ではありません。
 - 新規プロジェクトには見本画像をコピーしません。
 - 画像を検索・絞り込みしながら見る場合は [index.html](index.html) を開いてください。元データは [catalog.json](catalog.json) です。
+- Tsubaki 3.5（2026-12-18公開）の見本は [../pixai-model-tsubaki3.5-samples/](../pixai-model-tsubaki3.5-samples/README.md) にあります。Tsubaki 3.5 では画風プリセットが効かないため、プリセットに寄せた自由記述の画風で35種を作っています。
 
 共通の生成条件：v2・2:3・1k（848×1280px）、seed 20261025、キットの既定の組み立て（`pixai_compose.py`）、2026-10-25生成。
 

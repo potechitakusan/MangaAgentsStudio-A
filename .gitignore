@@ -38,6 +38,11 @@
 !/resources/pixai-model-samples/index.html
 !/resources/pixai-model-samples/previews/
 !/resources/pixai-model-samples/previews/*.jpg
+!/resources/pixai-model-tsubaki3.5-samples/
+!/resources/pixai-model-tsubaki3.5-samples/catalog.json
+!/resources/pixai-model-tsubaki3.5-samples/index.html
+!/resources/pixai-model-tsubaki3.5-samples/previews/
+!/resources/pixai-model-tsubaki3.5-samples/previews/*.jpg
 /templates/*
 !/templates/manga-project/
 !/templates/manga-project/.gitignore

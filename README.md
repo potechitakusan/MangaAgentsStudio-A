@@ -82,7 +82,7 @@ ChatGPT Work等でリポジトリURLを参照させる場合は、次のよう�
 | --- | --- | --- | --- | --- |
 | **Codex内蔵の画像生成（imagegen）** | 画像生成ツールが利用可能なCodex環境（APIキーの追加設定は不要） | ChatGPT / Codexプランの画像生成利用枠を消費（サイズ・品質・再生成回数で変動） | 字コンテの内容を渡し、**文字・フキダシ込みで1ページ一括生成**するのが基本。ネーム作成時は番号付き画像も添付 | 番号付き画像を使う方式で動作確認済み。<br>[コマ割りと生成方針](docs/knowledge/panel-layout-policy.md) |
 | **NovelAI API**<br>（V5既定 / V4.5） | NovelAIアカウントと **Persistent API token**（`NOVELAI_API_KEY`）、Python 3.10以上 | 有効な**Opus契約**で条件内（1回1枚・28steps以下・標準寸法・追加有料機能なし）なら **0 Anlas**（V5利用上限の残量確認が必要）。未契約や有料条件（V5の精密参照等）はAnlasを消費（明示許可時のみ実行） | コマ別に文字・枠なしの絵を生成し、**後からスクリプトで枠・フキダシ・縦書き文字を組版** | 1枚生成・WebUIを確認済み。**生成は利用者自身が1コマずつ実行します**（[NovelAIの利用条件について](#novelaiの利用条件について必ずお読みください)）。V5 Curatedの精密参照は1作品の生成例を確認（V5 Fullの精密参照とi2iは未検証）。全11画風の見本あり。<br>[NovelAI制作手順](templates/manga-project/docs/knowledge/novelai-composed-production.md)・[API接続手順](docs/knowledge/novelai-api.md) |
-| **PixAI API**<br>（Tsubaki.2既定・公式15モデル収録） | PixAIアカウントと **APIキー**（`PIXAI_API_KEY`）、Python 3.10以上 | **生成のたびにPixAIクレジットを消費。** 残高照会APIがないため、人間が残高と枚数を確認し明示許可した範囲だけ実行 | コマ別に文字・枠なしの絵を生成し、**後からスクリプトで枠・フキダシ・縦書き文字を組版** | v2生成・WebUI・一部v1機能を確認済み（検証途中の機能あり。LoRA効果・モデル別消費量は未確定）。モデル15種＋画風35種の見本あり。<br>[PixAI制作手順](templates/manga-project/docs/knowledge/pixai-composed-production.md)・[API接続手順](docs/knowledge/pixai-api.md) |
+| **PixAI API**<br>（Tsubaki.2既定・公式17モデル収録） | PixAIアカウントと **APIキー**（`PIXAI_API_KEY`）、Python 3.10以上 | **生成のたびにPixAIクレジットを消費。** 残高照会APIがないため、人間が残高と枚数を確認し明示許可した範囲だけ実行 | コマ別に文字・枠なしの絵を生成し、**後からスクリプトで枠・フキダシ・縦書き文字を組版** | v2生成・WebUI・一部v1機能を確認済み（検証途中の機能あり。LoRA効果・モデル別消費量は未確定）。モデル15種＋画風35種の見本と、Tsubaki 3.5の見本あり。<br>[PixAI制作手順](templates/manga-project/docs/knowledge/pixai-composed-production.md)・[API接続手順](docs/knowledge/pixai-api.md) |
 | **外部生成・下絵参照i2i**<br>（ComfyUI / Qwen-Image 2.1等） | ローカルComfyUIまたは外部生成環境、下絵（Blender撮影画像等）やキャラ参照画像 | ローカル実行はマシン資源を使用（外部サービス利用時は各サービスの条件に従う） | コマ別に作画し、後から枠・フキダシ・文字を組版 | Qwen-Image 2.1での制作記録を収録（他モデルでの同等効果は未検証）。<br>[外部生成によるコマ作画](docs/knowledge/external-panel-i2i.md) |
 
 ### 3. OS・Python・追加パッケージと仕上げツールの条件
@@ -130,7 +130,7 @@ Codexが作成スクリプトを実行し、作成された作品フォルダの
 
 - 作成スクリプトを実行しただけでは、今開いている会話の作業フォルダは切り替わりません。必ず作品フォルダ側で新しい会話を始めてください。
 - Codexは作成完了時に「このフォルダでCodexを開き直してください」と案内し、**「やり方がわからない場合は、ご利用の環境（Windows／Mac、アプリ／VS Code）を教えてください。必要な手順をご案内します」**と添えます。開き方がわかる場合は返信せず、そのまま作品フォルダを開いて構いません（詳しくは[Codexでの開き直し](docs/knowledge/codex-operation.md#作品フォルダでcodexを開き直す)）。
-- 制作に使う知識・スキル・スクリプトは作品フォルダへコピーされますが、**NovelAIの画風見本**（`resources/novelai-style-samples/index.html`）と**PixAIのモデル・画風見本**（`resources/pixai-model-samples/index.html`）はキット側を参照するため、キットのフォルダも削除せず残しておいてください。
+- 制作に使う知識・スキル・スクリプトは作品フォルダへコピーされますが、**NovelAIの画風見本**（`resources/novelai-style-samples/index.html`）と**PixAIのモデル・画風見本**（`resources/pixai-model-samples/index.html`・`resources/pixai-model-tsubaki3.5-samples/index.html`）はキット側を参照するため、キットのフォルダも削除せず残しておいてください。
 
 ### Step 4. 作品フォルダで漫画制作を依頼する
 
@@ -290,7 +290,7 @@ NovelAIのAPIの説明に、次の利用条件が記載されています（2026
    python -X utf8 scripts/pixai_api.py key-status
    python -X utf8 scripts/pixai_api.py status
    ```
-3. **画風・モデルを選ぶ**：キット側の見本カタログ（NovelAIは `resources/novelai-style-samples/index.html` の11画風、PixAIは `resources/pixai-model-samples/index.html` の公式15モデル＋35画風プリセット）から使いたい画風・モデルを選びます。
+3. **画風・モデルを選ぶ**：キット側の見本カタログ（NovelAIは `resources/novelai-style-samples/index.html` の11画風、PixAIは `resources/pixai-model-samples/index.html` の公式15モデル＋35画風プリセットと、`resources/pixai-model-tsubaki3.5-samples/index.html` のTsubaki 3.5の画風35種）から使いたい画風・モデルを選びます。
 4. **プロンプト編集ガイド**：キャラクターの外見・絵柄・背景（PixAIはLoRAも）を変数化して自分で書き換えたい場合は、作品内のガイドを参照してください。
    - NovelAI用：[NovelAIのキャラクター・絵柄・背景を編集して再生成する](templates/manga-project/docs/novelai-prompts/README.md)
    - PixAI用：[PixAIのキャラクター・絵柄・背景・LoRAを編集して再生成する](templates/manga-project/docs/pixai-prompts/README.md)
@@ -427,6 +427,18 @@ NovelAI（`novelai-batch-webui`）とPixAI（`pixai-batch-webui`）には、プ�
 **A.** 作品プロジェクト内の `OPTION.md` をご参照ください。ネーム作成の要否、コマ割りの方式（強化版コマ割り／コマ割りテンプレート）、コマ割りテンプレートを使う場合のコマ数別の採用率と横長3段の反復制限、文字方向、PSD作成などのオプションが指定可能です。
 各設定によって実際にどのように挙動が変わるかについては、制作開始時などに `OPTION.md` についてCodexへ直接質問すると、各設定の内容について確認することもできます。
 特に指定しない場合はデフォルト設定で動作します。
+
+### Q. version 0.6.4では何が変わりましたか？
+
+**A.** PixAIの新しいモデル「Tsubaki 3.5」と「Tsubaki 3.5 Flash」に対応し、Tsubaki 3.5の画風見本を追加しました。主な内容は次のとおりです。
+
+- **モデルの追加**：`--model tsubaki3-5`（Flashは `tsubaki3-5-flash`）と名前で選べます。収録モデルは公式17種になりました。Tsubaki 3.5の生成モード（mode）の既定はproです。Tsubaki 3.5 Flashは、2026-12-22に3枚を生成して、生成モードを送らずに使えることを確認しました（1枚 約10〜30秒）。
+- **Tsubaki 3.5では画風プリセットが効きません**：2026-12-21に実際に生成して確かめたところ、Tsubaki 3.5は画風プリセット（`style.preset`）を指定してもエラーにならず、指定しない場合と同じ画像になりました。Tsubaki 3.5 Flashでも、プリセット（chibi）を付けた絵は付けない絵とほぼ同じでした。公式文書は、対応モデルの記載がページによって食い違っています。効かないままクレジットを使わないよう、キットはTsubaki 3.5とTsubaki 3.5 Flashへのプリセット指定を送信前に止めます。画風は、`--style-custom` で画風の説明を文章で指定してください（Tsubaki 3.5とTsubaki 3.5 Flashの両方で効くことを確認しました）。
+- **Tsubaki 3.5の画風見本**：`resources/pixai-model-tsubaki3.5-samples/index.html` で見比べられます。35種の画風プリセットの名前に合わせて画風の説明文を書き、`--style-custom` で生成した見本です。プリセットそのものの絵ではありません。Tsubaki 3.5は同じ設定・同じシードでも毎回絵が変わるため、見本は傾向の目安としてご覧ください。
+- **Model Focus（男性キャラ向け／女性キャラ向け）**：`pixai_compose.py` の `--model-focus male`（または `female`）で指定できます。WebUIのコマの編集画面でも選べます。使えるのはTsubaki 3.5とTsubaki 3.5 Flashだけで、参照画像と同時には使えません。対応しないモデルへの指定は、送信前に止めます。
+- **モデル登録の修正**：PixAIのモデルページの作りが変わり、`pixai_models.py add` でモデルを登録できなくなっていました。PixAIの公式のモデル照会API（APIキー不要）から読み取る方式に変え、使えるようにしました。
+
+既存の作品には自動反映されません。取り込む場合は、[既存の作品への更新の取り込み](#2-キットの更新を既存の作品へ取り込むとき)の依頼文例で、PixAIのスクリプト（`scripts/pixai_api.py`・`scripts/pixai_compose.py`・`scripts/pixai_models.py`）、モデル一覧（`config/pixai-models.json`）、WebUIスキル（`pixai-batch-webui`）を対象にしてください。作品で追加したモデルがある場合は、それを残すよう依頼文に添えてください。
 
 ### Q. version 0.6.0では何が変わりましたか？（NovelAIをお使いの方は必ずお読みください）
 

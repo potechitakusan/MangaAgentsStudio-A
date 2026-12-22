@@ -9,7 +9,7 @@ PNG以外の応答（WebP・JPEG）をPNGへ変換するときだけ Pillow を�
   python -X utf8 scripts/pixai_api.py upload --file <画像> --execute # 参照・i2i用の画像をアップロードして mediaId を得る
 
 公式仕様（docs/knowledge/pixai-api.md に出典・確認日）
-  POST /v2/image/create   現行の生成API。modelVersionId・prompt・aspectRatio・size・mode・style・loras（会員でない場合3件、会員15件まで）等
+  POST /v2/image/create   現行の生成API。modelVersionId・prompt・aspectRatio・size・mode・style・loras（会員でない場合3件、会員15件まで）・modelFocus（Tsubaki 3.5系）等
   POST /v1/task           旧形式。parameters の中に prompts・modelId・width・height・lora・upscale・enableADetailer 等
   GET  /v1/task/{taskId}  状態（waiting・running・completed・failed・cancelled）と outputs.mediaIds・mediaUrls
   GET  /v1/media/{id}     メディアの情報（urls の PUBLIC 等）
@@ -113,7 +113,12 @@ RESOLUTIONS = {
 }
 SIZES = ("1k", "1.5k")
 MODES = ("lite", "standard", "pro", "ultra")
+# 出典: v2 createImage の modelFocus（2026-12-21確認）。Tsubaki 3.5・Tsubaki 3.5 Flash だけ。省略で既定。
+# 対応しないモデルや contextImages との併用は 422 AUDIENCE_UNAVAILABLE（タスクは作られない）。
+MODEL_FOCUS = ("male", "female")
 # 出典: v2 createImage の style.key（2026-10-25確認）。Tsubaki.2・Tsubaki.3 だけで有効、他のモデルでは無視される。
+# Tsubaki 3.5 では style の custom は効くが、preset は無視された（2026-12-21の実測）。Tsubaki 3.5 Flash も preset が
+# 効かなかった（2026-12-22の実測）。どちらも一覧の stylePreset: false。
 STYLE_PRESETS = {
     "anime-watercolor-impasto": "Watercolor Glow", "art-crayon": "Art Crayon", "bold-line-soft-color": "Glint & Gloom",
     "chibi": "Chibi", "classic-japanese": "Classic Anime", "clean-flat-illustration": "Clean Flat-Illustration",
@@ -130,7 +135,7 @@ STYLE_PRESETS = {
     "vintage-collage": "Vintage Collage",
 }
 V2_KEYS = {"modelVersionId", "prompt", "negativePrompt", "aspectRatio", "size", "mode", "style", "loras", "seed",
-           "batchSize", "sampling", "promptHelper"}
+           "batchSize", "sampling", "promptHelper", "modelFocus"}
 # v1 の公式文書（createGenerationTask、2026-10-25確認）に載っている項目。
 V1_DOCUMENTED = {"prompts", "modelId", "width", "height", "lora", "batchSize", "inferenceProfile", "modelStyle",
                  "enableTile", "upscale", "upscaleSampler", "enableADetailer", "promptHelper"}
@@ -422,10 +427,15 @@ def default_mode(model_id: str) -> str | None:
 
 
 def supports(model_id: str, kind: str | None, feature: str) -> bool:
-    """mode・style・negativePrompt・controlnet を送れるか。一覧になければ種類から判断する（mode・style はDiTだけ）。"""
+    """mode・style・stylePreset・modelFocus・negativePrompt・controlnet を送れるか。
+    一覧になければ種類から判断する（mode・style はDiTだけ、stylePreset は style と同じ、modelFocus は一覧で対応と記したモデルだけ）。"""
     model = MODELS_BY_ID.get(model_id, {})
     if feature in model:
         return bool(model[feature])
+    if feature == "stylePreset":
+        return supports(model_id, kind, "style")
+    if feature == "modelFocus":
+        return False
     return kind == "dit" if feature in ("mode", "style") else True
 
 
@@ -523,6 +533,19 @@ def prepare_v2(root: Path, request: dict) -> list[str]:
             raise ClientError("style.custom に画風の文を書いてください。")
         if kind == "sdxl" or not supports(body["modelVersionId"], kind, "style"):
             notes.append("style は Tsubaki.2・Tsubaki.3 系だけで有効。このモデルでは公式に無視される")
+        elif style["type"] == "preset" and not supports(body["modelVersionId"], kind, "stylePreset"):
+            label = MODELS_BY_ID.get(body["modelVersionId"], {}).get("label", body["modelVersionId"])
+            raise ClientError(f"{label} では公式の画風プリセット（style.preset）が無視されます（実測）。"
+                              "画風は style.custom（pixai_compose.py の --style-custom）かプロンプトの文で指定してください。")
+    if "modelFocus" in body:
+        if body["modelFocus"] not in MODEL_FOCUS:
+            raise ClientError("modelFocus は male か female にしてください（既定にするなら項目ごと省く）。")
+        model = MODELS_BY_ID.get(body["modelVersionId"])
+        if model is not None and not model.get("modelFocus"):
+            raise ClientError(f"{model['label']} は modelFocus に対応していません（Tsubaki 3.5・Tsubaki 3.5 Flash だけ。"
+                              "他のモデルは 422 AUDIENCE_UNAVAILABLE）。")
+        if model is None:
+            notes.append("一覧にないモデルに modelFocus を付けた。対応しないモデルは 422 AUDIENCE_UNAVAILABLE（タスクは作られない）")
     if body.get("negativePrompt") and not supports(body["modelVersionId"], kind, "negativePrompt"):
         notes.append("このモデルのページでは除外（negativePrompt）に非対応と表示されている。効かない可能性がある")
     loras = body.get("loras", [])
@@ -721,6 +744,7 @@ def summary(request: dict) -> str:
         model = next((m["label"] for m in MODELS.values() if m["id"] == body["modelVersionId"]), body["modelVersionId"])
         extra = [f"mode {body['mode']}" if "mode" in body else None,
                  f"style {body['style'].get('key', 'custom')}" if "style" in body else None,
+                 f"modelFocus {body['modelFocus']}" if "modelFocus" in body else None,
                  f"LoRA {len(body.get('loras', []))}件" if body.get("loras") else None]
         return (f"v2 / {model} / {body['aspectRatio']} {body['size']}（{width}×{height}px） / {body['batchSize']}枚 / seed {body['seed']}"
                 + "".join(" / " + e for e in extra if e))
